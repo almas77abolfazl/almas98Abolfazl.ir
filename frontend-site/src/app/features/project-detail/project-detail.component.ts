@@ -47,7 +47,8 @@ export class ProjectDetailComponent implements OnInit {
       error: () => {
         this.loading.set(false);
         this.seo.update({
-          title: this.i18n.t('articleNotFound'),
+          noindex: true,
+          title: this.i18n.t('projectNotFound'),
           description: this.i18n.t('seoProjectsDesc'),
           path: `/projects/${id}`,
         });

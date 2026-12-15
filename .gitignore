@@ -50,3 +50,13 @@ frontend-site/.angular
 # Kilo config
 .kilo
 kilo.json
+
+# Database backups and local credentials
+*.dump
+*.backup
+*.sql.gz
+*.pem
+*.key
+.env.production
+.env.staging
+/uploads/

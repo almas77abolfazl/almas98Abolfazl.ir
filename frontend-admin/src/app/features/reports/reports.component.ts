@@ -1,148 +1,201 @@
-import { Component, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, OnInit, OnDestroy, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AdminI18nService } from '../../core/services/admin-i18n.service';
 
-interface RankedItem {
-  slug?: string;
-  id?: string;
-  url?: string;
-  title: string;
-  value: number;
-}
-
-interface Reports {
-  totals: {
-    pageViews: number;
-    articleViews: number;
-    projectViews: number;
-    articles: number;
-    projects: number;
-    likes: number;
-  };
-  topPages: { url: string; count: number }[];
-  articles: {
-    topLiked: { slug: string; title: string; likeCount: number }[];
-    topViewed: { slug: string; title: string; views: number }[];
-  };
-  projects: {
-    topViewed: { id: string; title: string; views: number }[];
-  };
-  daily: DailyStat[];
-}
-
-interface DailyStat {
+interface Day {
   date: string;
   count: number;
+  visitors: number | null;
 }
-
+interface Totals {
+  visitors: number | null;
+  pageViews: number;
+  articleViews: number;
+  projectViews: number;
+  unknown: number;
+  likes: number;
+  articles: number;
+  projects: number;
+  messages: number;
+  pending: number;
+}
+interface Report {
+  totals: Totals;
+  previous: Totals;
+  daily: Day[];
+  previousDaily: Day[];
+  recent?: { time: string; url: string; title?: string; titleFa?: string }[];
+  journeys: { count: number; steps: { time: string; url: string }[] }[];
+  topPages: { url: string; title?: string; titleFa?: string; count: number }[];
+  articles: {
+    topViewed: {
+      title: string;
+      language: string;
+      views: number;
+      previous: number;
+      likeCount: number;
+      publishedAt: string | null;
+    }[];
+  };
+  projects: { topViewed: { title: string; titleFa?: string; views: number }[] };
+}
 @Component({
   selector: 'app-reports',
-  imports: [CommonModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterLink],
   templateUrl: './reports.component.html',
+  styleUrls: ['./reports.component.css', './report-visuals.css'],
 })
-export class ReportsComponent implements OnInit {
-  reports = signal<Reports | null>(null);
-  loading = signal(true);
-  selectedDays = signal<7 | 30 | 90>(30);
-  visibleDailyRows = signal(10);
+export class ReportsComponent implements OnInit, OnDestroy {
+  @Input() dashboard = false;
+  i18n = inject(AdminI18nService);
+  private http = inject(HttpClient);
+  private request?: Subscription;
+  report = signal<Report | null>(null);
+  failed = signal(false);
+  days = 30;
+  limit = 10;
+  peakDay = '';
+  readonly ranges = [1, 7, 30, 90, 365];
+  readonly tabs = [
+    ['نمای کلی', 'Overview'],
+    ['بازدیدکنندگان', 'Visitors'],
+    ['مقاله‌ها', 'Articles'],
+    ['پروژه‌ها', 'Projects'],
+    ['آمار روزانه', 'Daily totals'],
+  ];
+  private route = inject(ActivatedRoute);
+  tab = 0;
+  step = 1;
+  bars: { first: string; last: string; count: number }[] = [];
+  ticks: number[] = [];
+  selected = 0;
+  highest = 0;
+  recentLimit = 10;
+  metric: 'count' | 'visitors' = 'count';
 
-  constructor(private http: HttpClient, public i18n: AdminI18nService) {}
-
-  ngOnInit(): void {
-    this.http.get<Reports>('/api/analytics/reports?days=30').subscribe({
-      next: (data) => {
-        this.reports.set(data);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
+  n(value: number | null) {
+    return value === null ? this.t('نامشخص', 'Unknown') : value.toLocaleString(this.fa ? 'fa-IR' : 'en-US');
   }
-
-  /** Maps a tracked route path to a localized page name (reused from the dashboard pattern). */
-  pageLabel(url: string): string {
-    const path = (url.split('?')[0] || '').replace(/\/+$/, '') || '/';
-    const map: Record<string, string> = {
-      '/': 'page_home',
-      '/about-me': 'nav_about',
-      '/experiences': 'nav_experiences',
-      '/skills': 'nav_skills',
-      '/blog': 'page_blog',
-      '/videos': 'nav_videos',
-      '/projects': 'nav_projects',
-      '/contact': 'nav_contact',
-      '/404': 'page_notFound',
-    };
-    if (map[path]) return this.i18n.t(map[path]);
-    const articleMatch = path.match(/^\/blog\/(.+)$/);
-    if (articleMatch) return `${this.i18n.t('page_article')} · ${articleMatch[1]}`;
-    return url;
+  comparison() {
+    return this.days === 1
+      ? this.t('دیروز', 'Yesterday')
+      : this.fa
+        ? this.n(this.days) + ' روز پیش از این بازه'
+        : 'Preceding ' + this.days + ' days';
   }
-
-  maxValue(items: RankedItem[]): number {
-    return items.reduce((max, item) => Math.max(max, item.value), 0);
-  }
-
-  activeDays(r: Reports): DailyStat[] {
-    return r.daily.filter((day) => day.count > 0);
-  }
-
-  /** Most recent active days first; zero-view days remain available in the API response. */
-  dailyRows(r: Reports): DailyStat[] {
-    return this.activeDays(r)
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      .slice(0, this.visibleDailyRows());
-  }
-
-  hasMoreDailyRows(r: Reports): boolean {
-    return this.activeDays(r).length > this.visibleDailyRows();
-  }
-
-  dailyMax(r: Reports): number {
-    return Math.max(...this.activeDays(r).map((day) => day.count), 1);
-  }
-
-  selectDailyRange(days: 7 | 30 | 90): void {
-    if (days === this.selectedDays()) return;
-    this.selectedDays.set(days);
-    this.visibleDailyRows.set(10);
-    this.http.get<Reports>(`/api/analytics/reports?days=${days}`).subscribe({
-      next: (data) => {
-        this.reports.update((current) => current ? { ...current, daily: data.daily } : data);
-      },
-    });
-  }
-
-  showMoreDailyRows(): void {
-    this.visibleDailyRows.update((count) => count + 10);
-  }
-
-  formatDailyDate(value: string): string {
-    return new Intl.DateTimeFormat(this.i18n.isFa ? 'fa-IR' : 'en-US', {
-      year: 'numeric', month: 'short', day: 'numeric',
+  weekday(value: string) {
+    return new Intl.DateTimeFormat(this.fa ? 'fa-IR' : 'en-GB', {
+      weekday: 'long',
+      timeZone: 'Asia/Tehran',
     }).format(new Date(value));
   }
-
-  peakDay(r: Reports): DailyStat | null {
-    if (!r.daily.length) return null;
-    return r.daily.reduce((peak, day) => (day.count > peak.count ? day : peak));
+  period(first: string, last: string) {
+    return first === last ? this.date(first) : this.date(first) + this.t(' تا ', ' – ') + this.date(last);
   }
-
-  topPagesItems(r: Reports): RankedItem[] {
-    return r.topPages.map((p) => ({ title: this.pageLabel(p.url), value: p.count, url: p.url }));
+  change(value: number, prev: number) {
+    if (value === prev) return this.t('بدون تغییر', 'No change');
+    return (
+      this.n(Math.abs(value - prev)) + (value > prev ? this.t(' بیشتر', ' more') : this.t(' کمتر', ' fewer'))
+    );
   }
-
-  topLikedItems(r: Reports): RankedItem[] {
-    return r.articles.topLiked.map((a) => ({ slug: a.slug, title: a.title, value: a.likeCount }));
+  choose(tab: number) {
+    this.tab = tab;
+    this.limit = 10;
+    this.recentLimit = 10;
   }
-
-  topViewedArticlesItems(r: Reports): RankedItem[] {
-    return r.articles.topViewed.map((a) => ({ slug: a.slug, title: a.title, value: a.views }));
+  chart(r: Report, metric: 'count' | 'visitors') {
+    this.metric = metric;
+    this.step = metric === 'visitors' ? 1 : this.days === 365 ? 30 : this.days === 90 ? 7 : 1;
+    this.bars = [];
+    for (let i = 0; i < r.daily.length; i += this.step) {
+      const group = r.daily.slice(i, i + this.step);
+      this.bars.push({
+        first: group[0].date,
+        last: group[group.length - 1].date,
+        count: group.reduce((sum, d) => sum + (d[metric] ?? 0), 0),
+      });
+    }
+    const peak = Math.max(...this.bars.map((b) => b.count));
+    this.highest = peak;
+    this.selected = this.bars.findIndex((b) => b.count === peak);
+    const unit = Math.max(1, Math.ceil(peak / 4));
+    this.ticks = [4, 3, 2, 1, 0].map((x) => x * unit);
   }
-
-  topViewedProjectsItems(r: Reports): RankedItem[] {
-    return r.projects.topViewed.map((p) => ({ id: p.id, title: p.title, value: p.views }));
+  peak = 0;
+  get fa() {
+    return this.i18n.isFa;
+  }
+  t(fa: string, en: string) {
+    return this.fa ? fa : en;
+  }
+  ngOnInit() {
+    const requested = Number(this.route.snapshot.queryParamMap.get('days'));
+    this.load(this.ranges.includes(requested) ? requested : this.dashboard ? 1 : 30);
+  }
+  ngOnDestroy() {
+    this.request?.unsubscribe();
+  }
+  load(days: number) {
+    this.request?.unsubscribe();
+    this.days = days;
+    this.limit = 10;
+    this.recentLimit = 10;
+    this.failed.set(false);
+    this.report.set(null);
+    this.request = this.http.get<Report>('/api/analytics/reports?days=' + days).subscribe({
+      next: (r) => {
+        this.peak = Math.max(...r.daily.map((d) => d.count));
+        this.peakDay = r.daily.find((d) => d.count === this.peak)!.date;
+        this.chart(r, 'count');
+        this.report.set(r);
+      },
+      error: () => this.failed.set(true),
+    });
+  }
+  date(value: string, time = false) {
+    return new Intl.DateTimeFormat(this.fa ? 'fa-IR' : 'en-GB', {
+      timeZone: 'Asia/Tehran',
+      month: 'short',
+      ...(this.days === 365 ? { year: 'numeric' as const } : {}),
+      day: 'numeric',
+      ...(time ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' as const } : {}),
+    }).format(new Date(value));
+  }
+  label(path: string) {
+    const key = path.replace(/^\/fa(?=\/|$)/, '') || '/';
+    const pages: Record<string, string> = {
+      '/': 'page_home',
+      '/about-me': 'nav_about',
+      '/blog': 'page_blog',
+      '/projects': 'nav_projects',
+      '/videos': 'nav_videos',
+    };
+    return pages[key] ? this.i18n.t(pages[key]) : path;
+  }
+  cards(r: Report) {
+    return [
+      {
+        title: this.t('تعداد بازدیدکنندگان', 'Unique browsers'),
+        value: r.totals.visitors,
+        prev: r.previous.visitors,
+      },
+      {
+        title: this.t('کل بازدیدها', 'Page views'),
+        value: r.totals.pageViews,
+        prev: r.previous.pageViews,
+      },
+      {
+        title: this.t('بازدید مقاله‌ها', 'Article views'),
+        value: r.totals.articleViews,
+        prev: r.previous.articleViews,
+      },
+      {
+        title: this.t('بازدید پروژه‌ها', 'Project views'),
+        value: r.totals.projectViews,
+        prev: r.previous.projectViews,
+      },
+    ];
   }
 }

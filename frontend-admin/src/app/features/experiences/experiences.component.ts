@@ -103,11 +103,12 @@ export class ExperiencesComponent implements OnInit {
     const req = this.editId
       ? this.http.put(`/api/admin/experiences/${this.editId}`, body)
       : this.http.post('/api/admin/experiences', body);
+    const editing = !!this.editId;
     req.subscribe(() => {
       this.reset();
       this.load();
       this.dirty.set(false);
-      this.toast.success(this.editId ? this.i18n.t('toast_updated') : this.i18n.t('toast_added'));
+      this.toast.success(editing ? this.i18n.t('toast_updated') : this.i18n.t('toast_added'));
     });
   }
 

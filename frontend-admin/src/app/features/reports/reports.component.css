@@ -1,0 +1,171 @@
+:host {
+  display: block;
+  --line: #94a3b838;
+  --accent: #5145ce;
+  --soft: #8480ff19;
+  color: var(--color-text);
+}
+:host-context(.dark) {
+  --accent: #b4adff;
+}
+header,
+.row,
+.compare,
+.rank,
+nav,
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header,
+.row,
+.compare {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+header {
+  margin-bottom: 18px;
+}
+p,
+span,
+.compare,
+.gridline {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+p {
+  margin-top: 7px;
+  line-height: 1.9;
+}
+nav {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 2px;
+  max-width: 100%;
+  overflow: auto;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  color: var(--accent);
+  padding: 9px 14px;
+  font-size: 14px;
+  white-space: nowrap;
+  border-radius: 9px;
+}
+nav button,
+.tabs button {
+  color: inherit;
+}
+button:hover {
+  background: var(--soft);
+}
+nav button[aria-pressed='true'] {
+  background: #5546d9;
+  color: white;
+}
+.tabs {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+  overflow: auto;
+}
+.tabs button {
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  padding: 13px;
+}
+.tabs button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: #8075ff;
+}
+.admin-card {
+  margin: 0 0 18px;
+  min-width: 0;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+strong {
+  font-size: 32px;
+  display: block;
+  margin: 10px 0;
+}
+.empty {
+  font-size: 22px;
+  line-height: 48px;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.cards h2 {
+  font-size: 15px;
+}
+.compare {
+  gap: 4px;
+}
+.more {
+  color: #0d9488;
+}
+.less {
+  color: #e55365;
+}
+a,
+output {
+  color: var(--accent);
+}
+output {
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.scroll {
+  overflow: auto;
+}
+@media (max-width: 1150px) {
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .cards section {
+    margin: 0;
+  }
+}
+@media (max-width: 650px) {
+  .admin-card {
+    padding: 14px;
+  }
+  .rank div {
+    display: none;
+  }
+  .tabs {
+    gap: 0;
+  }
+  button,
+  .tabs button {
+    padding: 9px;
+  }
+  .scroll table:not(.daily) {
+    min-width: 565px;
+  }
+  th,
+  td {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+  .compare span,
+  p {
+    font-size: 13px;
+  }
+}
+.baseline {
+  margin: 0 0 14px;
+}

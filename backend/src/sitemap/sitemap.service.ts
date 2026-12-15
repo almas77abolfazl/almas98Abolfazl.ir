@@ -30,6 +30,7 @@ export class SitemapService {
       orderBy: { updatedAt: 'desc' },
     });
     const projects = await this.prisma.projects.findMany({
+      where: { published: true },
       select: { id: true, updatedAt: true },
       orderBy: { updatedAt: 'desc' },
     });

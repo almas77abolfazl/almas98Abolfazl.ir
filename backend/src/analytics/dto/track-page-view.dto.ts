@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsUUID, IsString, Matches, MaxLength } from 'class-validator';
 
 export class TrackPageViewDto {
   @IsString()
@@ -6,4 +6,8 @@ export class TrackPageViewDto {
   @MaxLength(500)
   @Matches(/^\//, { message: 'url must start with /' })
   url!: string;
+
+  @IsOptional()
+  @IsUUID('4')
+  visitorId?: string;
 }

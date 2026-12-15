@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, afterNextRender } from '@angular/core';
 import { I18nService } from '../../services/i18n.service';
 import { ApiService, AboutMe } from '../../services/api.service';
 import { SiteConfigService } from '../../services/site-config.service';
@@ -12,7 +12,22 @@ import { SiteConfigService } from '../../services/site-config.service';
 export class FooterComponent implements OnInit {
   aboutMe = signal<AboutMe | undefined>(undefined);
 
-  constructor(public i18n: I18nService, private api: ApiService, public config: SiteConfigService) {}
+  analyticsDisabled = signal(false);
+  constructor(public i18n: I18nService, private api: ApiService, public config: SiteConfigService) {
+    afterNextRender(() => {
+      try { this.analyticsDisabled.set(localStorage.getItem('analytics.disabled') === '1'); }
+      catch { this.analyticsDisabled.set(true); }
+    });
+  }
+
+  toggleAnalytics(): void {
+    try {
+      const disabled = !this.analyticsDisabled();
+      localStorage.setItem('analytics.disabled', disabled ? '1' : '0');
+      if (disabled) localStorage.removeItem('analytics.visitor.v1');
+      this.analyticsDisabled.set(disabled);
+    } catch { this.analyticsDisabled.set(true); }
+  }
 
   ngOnInit(): void {
     this.api.getAboutMe().subscribe(data => this.aboutMe.set(data));

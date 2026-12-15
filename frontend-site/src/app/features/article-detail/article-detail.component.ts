@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed, HostListener, ChangeDetectionStrategy, afterNextRender, ViewChild, ElementRef, DestroyRef, inject, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, signal, computed, HostListener, ChangeDetectionStrategy, afterRenderEffect, ViewChild, ElementRef, DestroyRef, inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { ApiService, Article } from '../../shared/services/api.service';
@@ -47,7 +47,7 @@ export class ArticleDetailComponent implements OnInit {
     private markdownService: MarkdownService,
     destroyRef: DestroyRef = inject(DestroyRef)
   ) {
-    afterNextRender(() => {
+    afterRenderEffect(() => {
       const art = this.article();
       if (!art) {
         return;
@@ -77,6 +77,7 @@ export class ArticleDetailComponent implements OnInit {
       error: () => {
         this.loading.set(false);
         this.seo.update({
+          noindex: true,
           title: this.i18n.t('articleNotFound'),
           description: this.i18n.t('seoBlogDesc'),
           path: `/blog/${slug}`,

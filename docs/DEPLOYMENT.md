@@ -163,6 +163,8 @@ sudo certbot renew --dry-run
    POSTGRES_USER=postgres
    POSTGRES_PASSWORD=<strong-random>
    POSTGRES_DB=almas98abolfazl
+   ADMIN_PASSWORD=<unique-admin-password>
+   JWT_SECRET=<generate-on-server-with-openssl-rand-hex-48>
    SITE_URL=https://almas98abolfazl.ir
    ```
    Then `docker compose up -d` to apply.

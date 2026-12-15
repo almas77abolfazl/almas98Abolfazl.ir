@@ -19,10 +19,21 @@ describe('AnalyticsController (track)', () => {
     controller = new AnalyticsController(prisma as any, authService as any, rateLimit);
   });
 
+  it('ignores the admin cookie and authenticated admins', () => {
+    authService.verifyToken.mockReturnValue(true);
+    for (const headers of [{ cookie: 'a=2; is_admin=1' }, { authorization: 'Bearer admin' }]) {
+      expect(controller.track({ url: '/' }, { headers } as any)).toEqual({ success: true, ignored: true });
+    }
+    expect(prisma.pageView.create).not.toHaveBeenCalled();
+  });
+
   it('tracks valid page views and normalizes query strings/trailing slashes', async () => {
     const req = { headers: {}, ip: '192.0.2.1' } as any;
     const res = await controller.track({ url: '/blog/my-post/?utm_source=x' }, req);
-    expect(prisma.pageView.create).toHaveBeenCalledWith({ data: { url: '/blog/my-post' } });
+    expect(prisma.pageView.create).toHaveBeenCalledWith({
+      select: { id: true, url: true },
+      data: { url: '/blog/my-post' },
+    });
     expect(res).toEqual({ id: '1', url: '/blog/my-post' });
   });
 

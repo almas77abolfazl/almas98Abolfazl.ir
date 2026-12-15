@@ -1,4 +1,15 @@
-import { BadRequestException, Controller, Post, Get, Body, Query, UseGuards, Req, HttpCode } from '@nestjs/common';
+import { DAY, TEHRAN, summarize } from './summary';
+import {
+  BadRequestException,
+  Controller,
+  Post,
+  Get,
+  Body,
+  Query,
+  UseGuards,
+  Req,
+  HttpCode,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthGuard } from '../auth/auth.guard';
@@ -9,16 +20,6 @@ import { TrackPageViewDto } from './dto/track-page-view.dto';
 const TRACK_RATE_LIMIT_MAX = 60;
 const TRACK_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const TRACK_MAX_URL_LENGTH = 500;
-
-interface PageCount {
-  url: string;
-  count: bigint;
-}
-
-interface DailyCount {
-  date: Date;
-  count: bigint;
-}
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -35,15 +36,23 @@ export class AnalyticsController {
       return { success: true, ignored: true };
     }
     const rawUrl = body?.url;
-    if (typeof rawUrl !== 'string' || rawUrl.length === 0 || rawUrl.length > TRACK_MAX_URL_LENGTH || !rawUrl.startsWith('/')) {
+    if (
+      typeof rawUrl !== 'string' ||
+      rawUrl.length === 0 ||
+      rawUrl.length > TRACK_MAX_URL_LENGTH ||
+      !rawUrl.startsWith('/')
+    ) {
       throw new BadRequestException('url must be a valid path starting with / (max 500 characters).');
     }
     const ip = (req as any).ip ?? (req as any).socket?.remoteAddress ?? 'unknown';
-    if (!this.rateLimit.isAllowed(`analytics-track:${ip}`, TRACK_RATE_LIMIT_MAX, TRACK_RATE_LIMIT_WINDOW_MS)) {
+    if (
+      !this.rateLimit.isAllowed(`analytics-track:${ip}`, TRACK_RATE_LIMIT_MAX, TRACK_RATE_LIMIT_WINDOW_MS)
+    ) {
       return { success: true, throttled: true };
     }
     return this.prisma.pageView.create({
-      data: { url: this.normalizeUrl(rawUrl) },
+      select: { id: true, url: true },
+      data: { url: this.normalizeUrl(rawUrl), ...(body.visitorId ? { visitorId: body.visitorId } : {}) },
     });
   }
 
@@ -70,10 +79,7 @@ export class AnalyticsController {
   @UseGuards(AuthGuard)
   async stats() {
     const total = await this.prisma.pageView.count();
-
-    const topPages = await this.getTopPages();
-
-    const daily = await this.getDailyStats();
+    const { topPages, daily } = await this.reports();
 
     return {
       total: Number(total),
@@ -84,155 +90,89 @@ export class AnalyticsController {
 
   @Get('reports')
   @UseGuards(AuthGuard)
-  async reports(
-    @Query('days') days?: string,
-    @Query('from') from?: string,
-    @Query('to') to?: string,
-  ) {
-    const totalPageViews = await this.prisma.pageView.count();
-
-    const articleViewsAgg = await this.prisma.$queryRaw<{ c: bigint }[]>`
-      SELECT count(*)::bigint as c FROM "PageView" WHERE url LIKE '/blog/%'
-    `;
-    const articleViews = Number(articleViewsAgg[0]?.c ?? 0);
-
-    const projectViewsAgg = await this.prisma.$queryRaw<{ c: bigint }[]>`
-      SELECT count(*)::bigint as c FROM "PageView" WHERE url LIKE '/projects/%'
-    `;
-    const projectViews = Number(projectViewsAgg[0]?.c ?? 0);
-
-    const totalArticles = await this.prisma.articles.count({ where: { published: true } });
-    const totalProjects = await this.prisma.projects.count();
-
-    const likesAgg = await this.prisma.articles.aggregate({
-      _sum: { likeCount: true },
-      where: { published: true },
-    });
-    const totalLikes = Number(likesAgg._sum.likeCount ?? 0);
-
-    const topPages = await this.getTopPages();
-
-    const topLiked = await this.prisma.articles.findMany({
-      where: { published: true },
-      orderBy: { likeCount: 'desc' },
-      take: 10,
-      select: { slug: true, title: true, likeCount: true },
-    });
-
-    const rawArticleViews = await this.prisma.$queryRaw<{ url: string; views: bigint }[]>`
-      SELECT normalized_url as url, count(*)::bigint as views
-      FROM (
-        SELECT COALESCE(NULLIF(regexp_replace(split_part(url, '?', 1), '/+$', ''), ''), '/') as normalized_url
-        FROM "PageView"
-      ) as page_views
-      WHERE normalized_url LIKE '/blog/%'
-      GROUP BY normalized_url ORDER BY views DESC LIMIT 10
-    `;
-    const articleSlugs = rawArticleViews
-      .map((v) => v.url.replace('/blog/', '').split('/')[0])
-      .filter(Boolean);
-    const articleTitles = await this.prisma.articles.findMany({
-      where: { slug: { in: articleSlugs } },
-      select: { slug: true, title: true },
-    });
-    const articleBySlug = new Map(articleTitles.map((a) => [a.slug, a]));
-    const topViewedArticles = rawArticleViews.map((v) => {
-      const slug = v.url.replace('/blog/', '').split('/')[0];
-      return {
-        slug,
-        title: articleBySlug.get(slug)?.title ?? slug,
-        views: Number(v.views),
-      };
-    });
-
-    const rawProjectViews = await this.prisma.$queryRaw<{ url: string; views: bigint }[]>`
-      SELECT normalized_url as url, count(*)::bigint as views
-      FROM (
-        SELECT COALESCE(NULLIF(regexp_replace(split_part(url, '?', 1), '/+$', ''), ''), '/') as normalized_url
-        FROM "PageView"
-      ) as page_views
-      WHERE normalized_url LIKE '/projects/%'
-      GROUP BY normalized_url ORDER BY views DESC LIMIT 10
-    `;
-    const projectIds = rawProjectViews
-      .map((v) => v.url.replace('/projects/', '').split('/')[0])
-      .filter(Boolean);
-    const projectTitles = await this.prisma.projects.findMany({
-      where: { id: { in: projectIds } },
-      select: { id: true, title: true, titleFa: true },
-    });
-    const projectById = new Map(projectTitles.map((p) => [p.id, p]));
-    const topViewedProjects = rawProjectViews.map((v) => {
-      const id = v.url.replace('/projects/', '').split('/')[0];
-      const project = projectById.get(id);
-      return {
-        id,
-        title: project ? (project.titleFa || project.title) : id,
-        views: Number(v.views),
-      };
-    });
-
-    const daily = await this.getDailyStats(days, from, to);
-
+  async reports(@Query('days') days?: string, @Query('from') from?: string, @Query('to') to?: string) {
+    const range = this.resolveDailyRange(days, from, to);
+    const start = range.start.getTime() - TEHRAN;
+    const end = range.end.getTime() - TEHRAN + DAY;
+    const duration = end - start;
+    const createdAt = { gte: new Date(start), lt: new Date(end) };
+    const [views, articles, projects, messages, pending] = await Promise.all([
+      this.prisma.pageView.findMany({
+        where: { createdAt: { gte: new Date(start - duration), lt: createdAt.lt } },
+        select: { url: true, visitorId: true, createdAt: true },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+      this.prisma.articles.findMany({
+        where: { published: true },
+        select: {
+          slug: true,
+          title: true,
+          language: true,
+          publishedAt: true,
+          _count: { select: { likes: { where: { createdAt } } } },
+        },
+      }),
+      this.prisma.projects.findMany({
+        where: { published: true },
+        select: { id: true, title: true, titleFa: true },
+      }),
+      this.prisma.contactMessage.count(),
+      this.prisma.testimonial.count({ where: { status: 'PENDING' } }),
+    ]);
+    const content = new Map<string, { title: string; language?: string; titleFa?: string | null }>();
+    for (const a of articles) content.set('/blog/' + a.slug, { title: a.title, language: a.language });
+    for (const p of projects) content.set('/projects/' + p.id, { title: p.title, titleFa: p.titleFa });
+    const current = summarize(
+      views.filter((v) => +v.createdAt >= start),
+      start,
+      duration / DAY,
+      content,
+    );
+    const previous = summarize(
+      views.filter((v) => +v.createdAt < start),
+      start - duration,
+      duration / DAY,
+      content,
+    );
+    const items = articles
+      .map(({ _count, ...a }) => ({
+        ...a,
+        likeCount: _count.likes,
+        views: current.pages.get('/blog/' + a.slug) ?? 0,
+        previous: previous.pages.get('/blog/' + a.slug) ?? 0,
+      }))
+      .sort((a, b) => b.views - a.views);
     return {
       totals: {
-        pageViews: totalPageViews,
-        articleViews,
-        projectViews,
-        articles: totalArticles,
-        projects: totalProjects,
-        likes: totalLikes,
+        ...current.totals,
+        articles: articles.length,
+        projects: projects.length,
+        likes: items.reduce((sum, item) => sum + item.likeCount, 0),
+        messages,
+        pending,
       },
-      topPages,
-      articles: { topLiked, topViewed: topViewedArticles },
-      projects: { topViewed: topViewedProjects },
-      daily,
+      previous: previous.totals,
+      previousDaily: previous.daily,
+      daily: current.daily,
+      topPages: current.topPages,
+      recent: current.recent,
+      articles: {
+        topViewed: items,
+        topLiked: [...items].sort((a, b) => b.likeCount - a.likeCount).slice(0, 10),
+      },
+      projects: {
+        topViewed: projects
+          .map((p) => ({ ...p, views: current.pages.get('/projects/' + p.id) ?? 0 }))
+          .sort((a, b) => b.views - a.views),
+      },
+      journeys: current.journeys
+        .slice(0, 100)
+        .map((steps) => ({ count: steps.length, steps: steps.slice(-100) })),
     };
   }
 
-  /** Groups historical and new page views by their canonical route, without query strings or trailing slashes. */
-  private async getTopPages(): Promise<{ url: string; count: number }[]> {
-    const pages = await this.prisma.$queryRaw<PageCount[]>`
-      SELECT
-        COALESCE(NULLIF(regexp_replace(split_part(url, '?', 1), '/+$', ''), ''), '/') as url,
-        count(*)::bigint as count
-      FROM "PageView"
-      GROUP BY 1
-      ORDER BY count DESC
-      LIMIT 10
-    `;
-    return pages.map((page) => ({ url: page.url, count: Number(page.count) }));
-  }
-
   private normalizeUrl(url: string): string {
-    const path = (url || '/').split(/[?#]/)[0].replace(/\/+$/, '');
-    return path || '/';
-  }
-
-  /** Returns a zero-filled date series for the requested report period. */
-  private async getDailyStats(days?: string, from?: string, to?: string): Promise<{ date: Date; count: number }[]> {
-    const { start, end } = this.resolveDailyRange(days, from, to);
-    const daily = await this.prisma.$queryRaw<DailyCount[]>`
-      WITH bounds AS (
-        SELECT date_trunc('day', ${start}::timestamp) AS start_date,
-               date_trunc('day', ${end}::timestamp) AS end_date
-      ), days AS (
-        SELECT generate_series(bounds.start_date, bounds.end_date, interval '1 day') AS date
-        FROM bounds
-      ),
-      page_views AS (
-        SELECT date_trunc('day', "createdAt") AS date, count(*)::bigint AS count
-        FROM "PageView", bounds
-        WHERE "createdAt" >= bounds.start_date
-          AND "createdAt" < bounds.end_date + interval '1 day'
-        GROUP BY date
-      )
-      SELECT days.date, COALESCE(page_views.count, 0)::bigint AS count
-      FROM days
-      LEFT JOIN page_views ON page_views.date = days.date
-      ORDER BY days.date ASC
-    `;
-    return daily.map((day) => ({ date: day.date, count: Number(day.count) }));
+    return url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
   }
 
   /** Supports `days` or an explicit inclusive `from` / `to` date range (maximum 365 days). */
@@ -257,7 +197,7 @@ export class AnalyticsController {
     if (!Number.isInteger(requestedDays) || requestedDays < 1 || requestedDays > 365) {
       throw new BadRequestException('days must be an integer between 1 and 365.');
     }
-    const end = new Date();
+    const end = new Date(Date.now() + TEHRAN);
     end.setUTCHours(0, 0, 0, 0);
     const start = new Date(end);
     start.setUTCDate(start.getUTCDate() - requestedDays + 1);

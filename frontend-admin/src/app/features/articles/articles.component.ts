@@ -124,15 +124,24 @@ export class ArticlesComponent implements OnInit {
     const req = this.editId
       ? this.http.put(`/api/admin/articles/${this.editId}`, payload)
       : this.http.post('/api/admin/articles', payload);
+    const editing = !!this.editId;
     req.subscribe(() => {
       this.reset();
       this.load();
       this.dirty.set(false);
-      this.toast.success(this.editId ? this.i18n.t('toast_updated') : this.i18n.t('toast_added'));
+      this.toast.success(editing ? this.i18n.t('toast_updated') : this.i18n.t('toast_added'));
     });
   }
 
-  edit(item: Article): void {
+  async edit(item: Article): Promise<void> {
+    if (this.dirty() && !(await this.confirm.confirm({
+      title: this.i18n.t('confirm_title'),
+      message: this.i18n.isFa ? 'تغییرات ذخیره نشده کنار گذاشته شوند؟' : 'Discard unsaved changes?',
+      confirmText: this.i18n.t('confirm_yes'),
+      cancelText: this.i18n.t('confirm_no'),
+      danger: true,
+    }))) return;
+    this.dirty.set(false);
     this.model = { ...item };
     this.tagsInput = (item.tags ?? []).join(', ');
     this.editId = item.id;

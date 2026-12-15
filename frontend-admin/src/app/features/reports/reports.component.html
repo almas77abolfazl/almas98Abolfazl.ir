@@ -1,247 +1,393 @@
-
-    <div>
-      <h1 class="admin-title mb-6">{{ i18n.t('nav_reports') }}</h1>
-
-      @if (loading()) {
-        <div class="flex items-center justify-center py-20">
-          <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-        </div>
-      } @else if (reports(); as r) {
-        <!-- Summary cards -->
-        <div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-8 mb-6">
-          <div class="admin-stat">
-            <div class="admin-stat-icon">
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+<header>
+  <div>
+    <h1 class="admin-title">
+      {{ dashboard ? t('داشبورد', 'Dashboard') : t('گزارش بازدید سایت', 'Site traffic') }}
+    </h1>
+    @if (report(); as r) {
+      <p>
+        {{ period(r.daily[0].date, r.daily[days - 1].date) }} ·
+        {{ t('تا این لحظه به وقت تهران', 'So far, Tehran time') }}
+      </p>
+    }
+  </div>
+  <nav [attr.aria-label]="t('بازه زمانی', 'Date range')">
+    @for (nDays of ranges; track nDays) {
+      <button [attr.aria-pressed]="days === nDays" (click)="load(nDays)">
+        {{ nDays === 1 ? t('امروز', 'Today') : n(nDays) + t(' روز', ' days') }}
+      </button>
+    }
+  </nav>
+</header>
+@if (!dashboard) {
+  <div class="tabs">
+    @for (pair of tabs; track $index) {
+      <button [attr.aria-pressed]="tab === $index" (click)="choose($index)">{{ pair[fa ? 0 : 1] }}</button>
+    }
+  </div>
+}
+@if (failed()) {
+  <p role="alert">
+    {{ t('آمار دریافت نشد.', 'Could not load report.') }}
+    <button (click)="load(days)">{{ t('دوباره تلاش کن', 'Retry') }}</button>
+  </p>
+} @else if (report(); as r) {
+  @if (tab === 0) {
+    <div class="cards">
+      @for (card of cards(r); track $index) {
+        <section class="admin-card">
+          <h2>{{ card.title }}</h2>
+          <strong [class.empty]="card.value === null">{{ n(card.value) }}</strong>
+          @if ($first && r.totals.unknown) {
+            <p>
+              {{
+                card.value === null
+                  ? t('فقط تعداد بازدیدها ثبت شده است.', 'Only page views were recorded.')
+                  : t('تعداد واقعی ممکن است بیشتر باشد.', 'Some visits could not be identified.')
+              }}
+            </p>
+          } @else if (card.value !== null && card.prev !== null && !($first && r.previous.unknown)) {
+            <div class="compare">
+              <span [title]="period(r.previousDaily[0].date, r.previousDaily[days - 1].date)"
+                >{{ comparison() }} · {{ n(card.prev) }}</span
+              >
+              <b [class.less]="card.value < card.prev" [class.more]="card.value > card.prev">{{
+                change(card.value, card.prev)
+              }}</b>
             </div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ i18n.t('rep_totalPageViews') }}</p>
-              <p class="text-xl font-bold text-slate-900 dark:text-white">{{ r.totals.pageViews }}</p>
-            </div>
-          </div>
-
-          <div class="admin-stat">
-            <div class="admin-stat-icon">
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2V6a2 2 0 00-2-2z" /></svg>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ i18n.t('rep_articles') }}</p>
-              <p class="text-xl font-bold text-slate-900 dark:text-white">{{ r.totals.articles }}</p>
-            </div>
-          </div>
-
-          <div class="admin-stat">
-            <div class="admin-stat-icon">
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" /></svg>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ i18n.t('rep_projects') }}</p>
-              <p class="text-xl font-bold text-slate-900 dark:text-white">{{ r.totals.projects }}</p>
-            </div>
-          </div>
-
-          <div class="admin-stat">
-            <div class="admin-stat-icon">
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ i18n.t('rep_likes') }}</p>
-              <p class="text-xl font-bold text-rose-600 dark:text-rose-400">{{ r.totals.likes }}</p>
-            </div>
-          </div>
-
-          <div class="admin-stat">
-            <div class="admin-stat-icon">
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 16l4-4 3 3 5-6" /></svg>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ i18n.t('rep_articleViews') }}</p>
-              <p class="text-xl font-bold text-slate-900 dark:text-white">{{ r.totals.articleViews }}</p>
-            </div>
-          </div>
-
-          <div class="admin-stat">
-            <div class="admin-stat-icon">
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 16l4-4 3 3 5-6" /></svg>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ i18n.t('rep_projectViews') }}</p>
-              <p class="text-xl font-bold text-slate-900 dark:text-white">{{ r.totals.projectViews }}</p>
-            </div>
-          </div>
-
-          <div class="admin-stat">
-            <div class="admin-stat-icon">
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" /></svg>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ i18n.t('rep_activeDays') }}</p>
-              <p class="text-xl font-bold text-slate-900 dark:text-white">{{ activeDays(r).length }}</p>
-            </div>
-          </div>
-
-          <div class="admin-stat">
-            <div class="admin-stat-icon">
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg>
-            </div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ i18n.t('rep_peakDay') }}</p>
-              <p class="text-xl font-bold text-slate-900 dark:text-white">{{ peakDay(r)?.count ?? 0 }}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Report cards (each is self-contained and easy to extend) -->
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-
-          <!-- Daily activity details -->
-          <div class="admin-card lg:col-span-2">
-            <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ i18n.t('rep_activityDetails') }}</h2>
-                <p class="text-sm text-slate-500 dark:text-slate-400">{{ i18n.t('rep_activeDays') }}: {{ activeDays(r).length }}</p>
-              </div>
-              @if (peakDay(r); as peak) {
-                <div class="rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-                  <span class="font-semibold">{{ i18n.t('rep_peakDay') }}:</span>
-                  {{ formatDailyDate(peak.date) }} · {{ peak.count }} {{ i18n.t('rep_views') }}
-                </div>
-              }
-            </div>
-            <div class="mb-4 flex flex-wrap items-center gap-2">
-              @for (days of [7, 30, 90]; track days) {
-                <button type="button" (click)="selectDailyRange($any(days))"
-                  class="rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors"
-                  [class]="selectedDays() === days
-                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/25'
-                    : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'">
-                  {{ days }} {{ i18n.t('rep_days') }}
-                </button>
-              }
-            </div>
-            @if (activeDays(r).length) {
-              <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                <table class="min-w-full">
-                  <thead>
-                    <tr class="border-b border-slate-200 dark:border-slate-700">
-                      <th class="admin-th">{{ i18n.t('rep_date') }}</th>
-                      <th class="admin-th text-end">{{ i18n.t('rep_views') }}</th>
-                      <th class="admin-th w-2/5">{{ i18n.t('rep_activity') }}</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100 dark:divide-slate-700/70">
-                    @for (day of dailyRows(r); track day.date) {
-                      <tr class="admin-row">
-                        <td class="admin-td whitespace-nowrap">{{ formatDailyDate(day.date) }}</td>
-                        <td class="admin-td text-end tabular-nums">{{ day.count }}</td>
-                        <td class="admin-td">
-                          <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                            <div class="h-full rounded-full bg-linear-to-r from-indigo-500 to-violet-400"
-                              [style.width.%]="(day.count / dailyMax(r)) * 100"></div>
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-              @if (hasMoreDailyRows(r)) {
-                <button type="button" (click)="showMoreDailyRows()" class="admin-btn admin-btn-ghost mt-4">
-                  {{ i18n.t('rep_showMore') }}
-                </button>
-              }
-            } @else {
-              <div class="text-slate-500 dark:text-slate-400">{{ i18n.t('rep_noActiveDays', { days: selectedDays() }) }}</div>
-            }
-          </div>
-
-          <!-- Top Pages (site-wide) -->
-          <div class="admin-card lg:col-span-2">
-            <h2 class="mb-4 text-lg font-bold text-slate-900 dark:text-white">{{ i18n.t('rep_topPages') }}</h2>
-            <div class="space-y-3">
-              @for (item of topPagesItems(r); track item.url) {
-                <div>
-                  <div class="mb-1 flex items-center justify-between text-sm">
-                    <span class="truncate text-slate-700 dark:text-slate-300" [title]="item.url">{{ item.title }}</span>
-                    <span class="ml-3 shrink-0 font-semibold text-slate-900 dark:text-white">{{ item.value }}</span>
-                  </div>
-                  <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div class="h-full rounded-full bg-linear-to-r from-indigo-500 to-violet-400"
-                      [style.width.%]="maxValue(topPagesItems(r)) ? (item.value / maxValue(topPagesItems(r))) * 100 : 0"></div>
-                  </div>
-                </div>
-              } @empty {
-                <div class="text-slate-500 dark:text-slate-400">{{ i18n.t('noData') }}</div>
-              }
-            </div>
-          </div>
-
-          <!-- Most Liked Articles -->
-          <div class="admin-card">
-            <h2 class="mb-4 text-lg font-bold text-slate-900 dark:text-white">{{ i18n.t('rep_topLiked') }}</h2>
-            <div class="space-y-3">
-              @for (item of topLikedItems(r); track item.slug) {
-                <div>
-                  <div class="mb-1 flex items-center justify-between text-sm">
-                    <span class="truncate text-slate-700 dark:text-slate-300" [title]="item.title">{{ item.title }}</span>
-                    <span class="ml-3 shrink-0 font-semibold text-rose-600 dark:text-rose-400">{{ item.value }}</span>
-                  </div>
-                  <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div class="h-full rounded-full bg-linear-to-r from-rose-400 to-rose-500"
-                      [style.width.%]="maxValue(topLikedItems(r)) ? (item.value / maxValue(topLikedItems(r))) * 100 : 0"></div>
-                  </div>
-                </div>
-              } @empty {
-                <div class="text-slate-500 dark:text-slate-400">{{ i18n.t('noData') }}</div>
-              }
-            </div>
-          </div>
-
-          <!-- Most Viewed Articles -->
-          <div class="admin-card">
-            <h2 class="mb-4 text-lg font-bold text-slate-900 dark:text-white">{{ i18n.t('rep_topViewedArticles') }}</h2>
-            <div class="space-y-3">
-              @for (item of topViewedArticlesItems(r); track item.slug) {
-                <div>
-                  <div class="mb-1 flex items-center justify-between text-sm">
-                    <span class="truncate text-slate-700 dark:text-slate-300" [title]="item.title">{{ item.title }}</span>
-                    <span class="ml-3 shrink-0 font-semibold text-slate-900 dark:text-white">{{ item.value }}</span>
-                  </div>
-                  <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div class="h-full rounded-full bg-linear-to-r from-indigo-500 to-violet-400"
-                      [style.width.%]="maxValue(topViewedArticlesItems(r)) ? (item.value / maxValue(topViewedArticlesItems(r))) * 100 : 0"></div>
-                  </div>
-                </div>
-              } @empty {
-                <div class="text-slate-500 dark:text-slate-400">{{ i18n.t('noData') }}</div>
-              }
-            </div>
-          </div>
-
-          <!-- Most Viewed Projects -->
-          <div class="admin-card lg:col-span-2">
-            <h2 class="mb-4 text-lg font-bold text-slate-900 dark:text-white">{{ i18n.t('rep_topViewedProjects') }}</h2>
-            <div class="space-y-3">
-              @for (item of topViewedProjectsItems(r); track item.id) {
-                <div>
-                  <div class="mb-1 flex items-center justify-between text-sm">
-                    <a [routerLink]="['/projects']" [title]="item.title"
-                      class="truncate text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                      {{ item.title }}
-                    </a>
-                    <span class="ml-3 shrink-0 font-semibold text-slate-900 dark:text-white">{{ item.value }}</span>
-                  </div>
-                  <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div class="h-full rounded-full bg-linear-to-r from-indigo-500 to-violet-400"
-                      [style.width.%]="maxValue(topViewedProjectsItems(r)) ? (item.value / maxValue(topViewedProjectsItems(r))) * 100 : 0"></div>
-                  </div>
-                </div>
-              } @empty {
-                <div class="text-slate-500 dark:text-slate-400">{{ i18n.t('noData') }}</div>
-              }
-            </div>
-          </div>
-        </div>
-      } @else {
-        <div class="text-center py-20 text-slate-400 dark:text-slate-500">{{ i18n.t('noData') }}</div>
+          } @else {
+            <p>{{ t('برای مقایسه اطلاعات کافی نداریم.', 'No earlier data to compare.') }}</p>
+          }
+        </section>
       }
     </div>
+    @if (days > 1) {
+      <p class="baseline">
+        {{ comparison() }} ·
+        {{ period(r.previousDaily[0].date, r.previousDaily[days - 1].date) }}
+      </p>
+    }
+    @if (days > 1 && r.totals.pageViews) {
+      <section class="admin-card">
+        <header>
+          <div>
+            <h2>
+              {{
+                metric === 'visitors'
+                  ? t('تعداد بازدیدکنندگان در هر روز', 'Daily visitors')
+                  : step === 1
+                    ? t('تعداد بازدید در هر روز', 'Daily page views')
+                    : t('مجموع بازدیدها در هر ', 'Views per ') + n(step) + t(' روز', ' days')
+              }}
+            </h2>
+            <div class="key">
+              <span><i></i>{{ t('سایر ستون‌ها', 'Other bars') }}</span>
+              <span
+                ><i></i
+                >{{
+                  metric === 'visitors'
+                    ? t('بیشترین بازدیدکننده', 'Most visitors')
+                    : step === 1
+                      ? t('پربازدیدترین روز', 'Most views in a day')
+                      : t('پربازدیدترین بازه', 'Most views in an interval')
+                }}</span
+              >
+            </div>
+          </div>
+          @if (!r.totals.unknown && days <= 30) {
+            <nav>
+              <button [attr.aria-pressed]="metric === 'count'" (click)="chart(r, 'count')">
+                {{ t('بازدیدها', 'Views') }}</button
+              ><button [attr.aria-pressed]="metric === 'visitors'" (click)="chart(r, 'visitors')">
+                {{ t('بازدیدکنندگان', 'Visitors') }}
+              </button>
+            </nav>
+          }
+          @if (bars[selected]; as b) {
+            <output
+              >{{ period(b.first, b.last) }} · {{ n(b.count) }}
+              {{ metric === 'count' ? t('بازدید', 'views') : t('بازدیدکننده', 'visitors') }}</output
+            >
+          }
+        </header>
+        <div class="scroll" dir="ltr">
+          <div class="plot" [style.minWidth.px]="bars.length * (bars.length > 15 ? 28 : 68)">
+            @for (tick of ticks; track tick) {
+              <div class="gridline" [style.top.%]="$index * 25">
+                <span>{{ n(tick) }}</span>
+              </div>
+            }
+            @for (bar of bars; track bar.first; let i = $index) {
+              <button
+                [class.active]="bar.count === highest && highest > 0"
+                [class.inspected]="i === selected"
+                (focus)="selected = i"
+                (mouseenter)="selected = i"
+                (click)="selected = i"
+                [attr.aria-label]="period(bar.first, bar.last) + ' · ' + n(bar.count)"
+              >
+                <i [style.height.%]="(100 * bar.count) / ticks[0]"
+                  ><b>{{ n(bar.count) }}</b></i
+                >
+                <span>{{
+                  bars.length > 15 && (i % 4 !== 0 || i === 28) && i !== bars.length - 1
+                    ? ''
+                    : date(bar.first)
+                }}</span>
+              </button>
+            }
+          </div>
+        </div>
+        @if (step > 1) {
+          <p>
+            {{
+              t(
+                'تاریخ زیر هر ستون، شروع آن بازه است. ستون آخر تا امروز را نشان می‌دهد.',
+                'Labels mark the start of each interval. The last interval ends today.'
+              )
+            }}
+          </p>
+        }
+      </section>
+    }
+    <section class="admin-card">
+      <header>
+        <h2>{{ t('پربازدیدترین صفحه‌ها', 'Most viewed pages') }}</h2>
+        @if (dashboard) {
+          <a routerLink="/reports" [queryParams]="{ days: days }">{{
+            t('گزارش کامل این بازه', 'Full report for this period')
+          }}</a>
+        } @else {
+          <span>{{ t('تعداد بازدید', 'Views') }}</span>
+        }
+      </header>
+      @for (p of r.topPages.slice(0, dashboard ? 5 : 10); track p.url) {
+        <div class="rank">
+          <bdi>{{ (fa && p.titleFa) || p.title || label(p.url) }}</bdi>
+          <div><i [style.width.%]="(100 * p.count) / r.topPages[0].count"></i></div>
+          <b>{{ n(p.count) }}</b>
+        </div>
+      } @empty {
+        <p>{{ t('در این بازه هیچ صفحه‌ای دیده نشده است.', 'No page views in this period.') }}</p>
+      }
+    </section>
+  }
+  @if (tab === 1) {
+    <section class="admin-card">
+      <h2>
+        {{
+          r.journeys.length
+            ? t('مسیر بازدیدکنندگان', 'Visitor journeys')
+            : t('چرا مسیر بازدیدکنندگان مشخص نیست؟', 'Why are visitor journeys unavailable?')
+        }}
+      </h2>
+      @if (r.totals.unknown) {
+        <p>
+          {{
+            t('در ', 'For ') +
+              n(r.totals.unknown) +
+              t(
+                ' بازدید، شناسهٔ مرورگر ثبت نشده است. برای همین نمی‌توانیم این بازدیدها را به یک نفر نسبت بدهیم.',
+                ' views there is no browser ID. We cannot group these views by visitor.'
+              )
+          }}
+        </p>
+      }
+      @if (r.journeys.length) {
+        <p>
+          {{
+            t(
+              'هر شماره یک مرورگر است. برای دیدن صفحه‌ها روی شماره بزنید.',
+              'Each number represents a browser. Select it to see the pages.'
+            )
+          }}
+        </p>
+      }
+      @for (j of r.journeys.slice(0, limit); track $index) {
+        <details>
+          <summary>
+            {{ t('بازدیدکننده ', 'Visitor ') + n($index + 1) }} · {{ n(j.count) }}
+            {{ t('بازدید', 'views') }} · {{ date(j.steps[j.steps.length - 1].time, true) }}
+          </summary>
+          @for (s of j.steps; track $index) {
+            <div class="row">
+              <span>{{ date(s.time, true) }}</span
+              ><bdi>{{ label(s.url) }}</bdi>
+            </div>
+          }
+        </details>
+      } @empty {
+        @if (!r.totals.unknown) {
+          <p>{{ t('هنوز بازدیدکننده‌ای ثبت نشده است.', 'No visitors recorded.') }}</p>
+        }
+      }
+      @if (limit < r.journeys.length) {
+        <button (click)="limit = limit + 10">{{ t('نمایش بیشتر', 'Show more') }}</button>
+      }
+      @if (r.journeys.length) {
+        <p>
+          {{
+            t(
+              'شماره‌ها مخصوص همین فهرست‌اند. آخرین ۱۰۰ بازدید هر یک از ۱۰۰ بازدیدکننده اخیر نمایش داده می‌شود.',
+              'Numbers apply to this list only. Up to 100 recent visitors and their latest 100 views.'
+            )
+          }}
+        </p>
+      }
+    </section>
+    @if (r.recent?.length) {
+      <section class="admin-card">
+        <h2>{{ t('آخرین بازدیدها بدون شناسهٔ مرورگر', 'Latest views without a browser ID') }}</h2>
+        <p>
+          {{
+            t(
+              'هر ردیف یک بار باز شدن صفحه است. ممکن است چند ردیف مربوط به یک نفر باشد.',
+              'Each row is a page view. Several rows may belong to one person.'
+            )
+          }}
+        </p>
+        <div class="scroll">
+          <table class="recent">
+            <thead>
+              <tr>
+                <th>{{ t('صفحه', 'Page') }}</th>
+                <th>{{ t('زمان بازدید به وقت تهران', 'Viewed in Tehran time') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (view of r.recent?.slice(0, recentLimit); track $index) {
+                <tr>
+                  <td>
+                    <bdi>{{ (fa && view.titleFa) || view.title || label(view.url) }}</bdi>
+                  </td>
+                  <td>{{ date(view.time, true) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (recentLimit < (r.recent?.length ?? 0)) {
+          <button (click)="recentLimit = recentLimit + 10">{{ t('نمایش بیشتر', 'Show more') }}</button>
+        }
+        @if (r.totals.unknown > 100) {
+          <p>
+            {{
+              t(
+                'فقط ۱۰۰ بازدید آخر این بازه در فهرست آمده است.',
+                'Limited to the last 100 views in this period.'
+              )
+            }}
+          </p>
+        }
+      </section>
+    }
+  }
+  @if (tab === 2) {
+    <section class="admin-card">
+      <h2>{{ t('بازدید و لایک مقاله‌ها', 'Article views and likes') }}</h2>
+      <p>
+        {{ t('بازدید هر مقاله را با ', 'Compare each article with ') }}{{ comparison()
+        }}{{ t(' مقایسه کنید.', '.') }} · {{ n(r.totals.likes) }}
+        {{ t('لایک در بازه انتخابی', 'likes in this period') }}
+      </p>
+      <div class="scroll">
+        <table class="articles">
+          <thead>
+            <tr>
+              <th>{{ t('عنوان مقاله', 'Article') }}</th>
+              <th>{{ t('زبان', 'Language') }}</th>
+              <th class="now">
+                {{ t('تعداد بازدید', 'Views')
+                }}<small>{{ period(r.daily[0].date, r.daily[days - 1].date) }}</small>
+              </th>
+              <th>
+                {{ t('بازدید برای مقایسه', 'Comparison views')
+                }}<small>{{ period(r.previousDaily[0].date, r.previousDaily[days - 1].date) }}</small>
+              </th>
+              <th>{{ t('تغییر بازدید', 'Change') }}</th>
+              <th>{{ t('لایک', 'Likes') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of r.articles.topViewed; track $index) {
+              <tr>
+                <td>
+                  <bdi>{{ a.title }}</bdi>
+                </td>
+                <td>
+                  <span class="pill">{{
+                    a.language === 'fa' ? t('فارسی', 'Persian') : t('انگلیسی', 'English')
+                  }}</span>
+                </td>
+                <td class="now">{{ n(a.views) }}</td>
+                <td>{{ n(a.previous) }}</td>
+                <td>
+                  <b [class.more]="a.views > a.previous" [class.less]="a.views < a.previous">{{
+                    change(a.views, a.previous)
+                  }}</b>
+                </td>
+                <td>{{ n(a.likeCount) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+  @if (tab === 3) {
+    <section class="admin-card">
+      <h2>{{ t('بازدید صفحه هر پروژه', 'Project page views') }}</h2>
+      @for (p of r.projects.topViewed; track $index) {
+        <div class="rank">
+          <bdi>{{ (fa && p.titleFa) || p.title }}</bdi>
+          <div><i [style.width.%]="(100 * p.views) / (r.projects.topViewed[0].views || 1)"></i></div>
+          <b>{{ n(p.views) }} {{ t('بازدید', 'views') }}</b>
+        </div>
+      }
+    </section>
+  }
+  @if (tab === 4) {
+    <section class="admin-card">
+      <h2>{{ t('آمار به تفکیک روز', 'Daily breakdown') }}</h2>
+      @if (r.totals.unknown) {
+        <p>
+          {{
+            t(
+              '«نامشخص» یعنی بازدید ثبت شده، اما تعداد بازدیدکننده‌ها را نمی‌دانیم.',
+              'Unknown means views were recorded without visitor counts.'
+            )
+          }}
+        </p>
+      }
+      <table class="daily">
+        <thead>
+          <tr>
+            <th>{{ t('تاریخ', 'Date') }}</th>
+            <th>{{ t('بازدیدکنندگان', 'Visitors') }}</th>
+            <th>{{ t('بازدیدها', 'Views') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of r.daily.slice().reverse().slice(0, limit); track d.date) {
+            <tr>
+              <td>
+                {{ date(d.date) }}<small>{{ weekday(d.date) }}</small>
+              </td>
+              <td>{{ n(d.visitors) }}</td>
+              <td class="now">
+                <div class="meter">
+                  <b>{{ n(d.count) }}</b>
+                  <div><i [style.width.%]="(100 * d.count) / (peak || 1)"></i></div>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (limit < r.daily.length) {
+        <button (click)="limit = limit + 10">{{ t('روزهای قبل', 'Earlier days') }}</button>
+      }
+    </section>
+  }
+} @else {
+  <p role="status">{{ t('در حال دریافت آمار…', 'Loading…') }}</p>
+}

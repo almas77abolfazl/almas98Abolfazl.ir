@@ -33,6 +33,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
   liked: 'Liked',
   unlike: 'Unlike',
   noArticles: 'No articles yet',
+  projectNotFound: 'Project not found',
   articleNotFound: 'Article not found',
     backToBlog: 'Back to Blog',
     backToProjects: 'Back to Projects',
@@ -119,6 +120,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
   liked: 'پسندیده شد',
   unlike: 'برداشتن پسند',
   noArticles: 'هنوز مقاله‌ای وجود ندارد',
+  projectNotFound: 'پروژه یافت نشد',
   articleNotFound: 'مقاله یافت نشد',
     backToBlog: 'بازگشت به مقالات',
     backToProjects: 'بازگشت به پروژه‌ها',
@@ -182,7 +184,6 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
 
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-  private readonly storageKey = 'app_lang';
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly document = inject(DOCUMENT);
 
@@ -192,15 +193,7 @@ export class I18nService {
     const initialUrl = this.router.url || this.document.location?.pathname || '/';
     const routeLang = this.detectLangFromUrl(initialUrl);
 
-    if (routeLang === 'fa') {
-      this.currentLang.set('fa');
-    } else if (this.isBrowser) {
-      const stored = localStorage.getItem(this.storageKey) as Language | null;
-      if (stored === 'en' || stored === 'fa') {
-        this.currentLang.set(stored);
-      }
-    }
-
+    this.currentLang.set(routeLang);
     this.applyLang(this.currentLang());
 
     this.router.events
@@ -208,11 +201,7 @@ export class I18nService {
       .subscribe((event) => {
         const url = event instanceof NavigationEnd ? event.urlAfterRedirects : event.url;
         const langFromRoute = this.detectLangFromUrl(url);
-        if (langFromRoute === 'fa' && this.currentLang() !== 'fa') {
-          this.currentLang.set('fa');
-        } else if (!this.isBrowser && langFromRoute === 'en' && this.currentLang() !== 'en') {
-          this.currentLang.set('en');
-        }
+        this.currentLang.set(langFromRoute);
         this.applyLang(this.currentLang());
       });
 
@@ -261,7 +250,6 @@ export class I18nService {
     }
     const next: Language = this.currentLang() === 'en' ? 'fa' : 'en';
     this.currentLang.set(next);
-    localStorage.setItem(this.storageKey, next);
 
     const basePath = this.stripLangPrefix(this.router.url);
     const targetPath = next === 'fa' ? (basePath === '/' ? '/fa' : `/fa${basePath}`) : basePath;

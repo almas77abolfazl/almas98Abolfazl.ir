@@ -36,7 +36,8 @@ services:
       RUN_MIGRATIONS: 'true'
       SITE_URL: ${SITE_URL:-https://almas98abolfazl.ir}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the server environment}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the server environment}
       GITHUB_REBUILD_TOKEN: ${GITHUB_REBUILD_TOKEN:-}
       GITHUB_REPO: ${GITHUB_REPO:-almas77abolfazl/almas98Abolfazl.ir}
       GITHUB_REBUILD_REF: ${GITHUB_REBUILD_REF:-main}

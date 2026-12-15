@@ -39,4 +39,13 @@
       </p>
     </div>
   </div>
+  <details class="mx-auto max-w-xl px-4 pb-4 text-center text-sm text-slate-500 dark:text-slate-400">
+    <summary class="cursor-pointer">{{ i18n.isFa ? 'حریم خصوصی و آمار بازدید' : 'Privacy and analytics' }}</summary>
+    <p class="my-2">{{ i18n.isFa
+      ? 'برای شمارش بازدیدها و بررسی مسیر حرکت در سایت، یک شناسه تصادفی در مرورگر ذخیره می‌شود. آدرس صفحه و زمان بازدید همراه آن در سرور ثبت می‌شود. می‌توانید ثبت بازدیدهای بعدی را در این مرورگر متوقف کنید.'
+      : 'We store a random browser ID and record it with page paths and times on our server to count visits and understand navigation. You can stop future tracking in this browser.' }}</p>
+    <button type="button" class="underline" (click)="toggleAnalytics()">
+      {{ analyticsDisabled() ? (i18n.isFa ? 'فعال کردن ثبت بازدید' : 'Enable analytics') : (i18n.isFa ? 'توقف ثبت بازدید' : 'Disable analytics') }}
+    </button>
+  </details>
 </footer>
