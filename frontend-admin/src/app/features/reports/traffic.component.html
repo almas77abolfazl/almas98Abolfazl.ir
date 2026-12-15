@@ -1,0 +1,233 @@
+@if (mode === 7) {
+  <section class="admin-card">
+    <h2>{{ t('لینک‌ساز UTM', 'UTM link builder') }}</h2>
+    <p>
+      {{
+        t(
+          'آدرس صفحه را وارد کنید و لینک ساخته‌شده را در بیو، استوری یا پست خود بگذارید.',
+          'Enter a page URL and share the generated link in your bio, story or post.'
+        )
+      }}
+    </p>
+    <div class="fields" (input)="copied = false">
+      <label
+        >{{ t('آدرس صفحه در سایت', 'Page URL')
+        }}<input class="admin-input" dir="ltr" [(ngModel)]="destination"
+      /></label>
+      <label
+        >{{ t('منبع ورود', 'Source')
+        }}<input class="admin-input" dir="ltr" list="sources" [(ngModel)]="source" maxlength="80"
+      /></label>
+      <datalist id="sources">
+        @for (s of ['instagram', 'telegram', 'linkedin', 'github', 'youtube', 'x', 'newsletter']; track s) {
+          <option [value]="s"></option>
+        }
+      </datalist>
+      <label
+        >{{ t('محل انتشار', 'Medium')
+        }}<input class="admin-input" dir="ltr" placeholder="story" [(ngModel)]="medium" maxlength="80"
+      /></label>
+      <label
+        >{{ t('نام کمپین (اختیاری)', 'Campaign (optional)')
+        }}<input
+          class="admin-input"
+          dir="auto"
+          placeholder="docker-guide"
+          [(ngModel)]="campaign"
+          maxlength="80"
+      /></label>
+    </div>
+    <p>
+      {{
+        t(
+          'در برچسب‌ها اطلاعات شخصی ننویسید. هر کسی که لینک را ببیند آن‌ها را می‌خواند.',
+          'Keep personal information out of public link labels.'
+        )
+      }}
+    </p>
+    @if (link) {
+      <div class="result">
+        <input
+          class="admin-input"
+          readonly
+          dir="ltr"
+          [attr.aria-label]="t('لینک نهایی', 'Generated link')"
+          #field
+          [value]="link"
+          (click)="field.select()"
+        />
+        <button class="admin-btn admin-btn-primary" (click)="copy(field)">
+          {{ copied ? t('کپی شد', 'Copied') : t('کپی لینک', 'Copy link') }}
+        </button>
+      </div>
+    } @else {
+      <p role="alert">
+        {{
+          t(
+            'آدرس کامل سایت با https و نام منبع را وارد کنید. برای برچسب‌ها از حروف، اعداد، فاصله، نقطه و خط تیره یا زیرخط استفاده کنید.',
+            'Use an HTTPS URL on this site and a source. Labels accept letters, numbers, spaces, dots, underscores and hyphens.'
+          )
+        }}
+      </p>
+    }
+  </section>
+}
+@if (mode === 5) {
+  <section class="admin-card">
+    <h2>{{ t('بازدیدکنندگان از کجا وارد سایت شدند؟', 'Where did visitors come from?') }}</h2>
+    <p>
+      {{
+        t(
+          'هر بار ورود به سایت یک بار حساب می‌شود. باز کردن صفحه‌های دیگر سایت، ورودی جدیدی ایجاد نمی‌کند.',
+          'Only arrivals count. Navigating inside the site does not add another entry.'
+        )
+      }}
+    </p>
+    @if (data.total) {
+      <div class="summary">
+        <div class="ring" [style.background]="donut">
+          <div>
+            <strong>{{ n(data.total) }}</strong
+            >{{ t('ورود', 'entries') }}
+          </div>
+        </div>
+        <div class="legend">
+          @for (s of legend; track $index) {
+            <div>
+              <i [style.background]="colors[$index]"></i><bdi>{{ s.name }}</bdi
+              ><b>{{ share(s.entries) }}</b>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t('منبع', 'Source') }}</th>
+              <th>{{ t('دسته', 'Category') }}</th>
+              <th>{{ t('تعداد ورود', 'Entries') }}</th>
+              <th>{{ t('سهم از ورودی‌ها', 'Share') }}</th>
+              <th>{{ t('مرورگرهای یکتا', 'Unique browsers') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of data.sources; track s.name) {
+              <tr>
+                <td>
+                  <bdi>{{ name(s.name) }}</bdi>
+                </td>
+                <td>{{ group(s.group) }}</td>
+                <td>{{ n(s.entries) }}</td>
+                <td>{{ share(s.entries) }}</td>
+                <td>{{ n(s.visitors) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p>
+        {{
+          t(
+            'اگر یک نفر از دو منبع وارد شود، در هر دو ردیف شمرده می‌شود. «مستقیم یا نامشخص» یعنی لینک و مرورگر منبعی اعلام نکرده‌اند.',
+            'A browser can appear under multiple sources. Direct or unknown means no source was provided.'
+          )
+        }}
+      </p>
+    } @else {
+      <p>
+        {{
+          t(
+            'در این بازه ورودی با اطلاعات منبع ثبت نشده است. منبع بازدیدهای قدیمی قابل بازیابی نیست.',
+            'No entry data for this period. Older visits have no recorded source.'
+          )
+        }}
+      </p>
+    }
+  </section>
+  @if (data.campaigns.length) {
+    <section class="admin-card">
+      <h2>{{ t('ورودی لینک‌های برچسب‌دار', 'Tagged links') }}</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t('منبع', 'Source') }}</th>
+              <th>{{ t('محل انتشار', 'Medium') }}</th>
+              <th>{{ t('کمپین', 'Campaign') }}</th>
+              <th>{{ t('ورود', 'Entries') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of data.campaigns; track $index) {
+              <tr>
+                <td>{{ name(c.name) }}</td>
+                <td>{{ c.medium || '—' }}</td>
+                <td>{{ c.campaign || '—' }}</td>
+                <td>{{ n(c.entries) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}
+@if (mode === 6) {
+  <section class="admin-card">
+    <h2>{{ t('ورودی از ابزارهای هوش مصنوعی', 'AI referrals') }}</h2>
+    @if (data.total) {
+      <strong>{{ n(data.ai) }} {{ t('ورود', 'entries') }}</strong>
+      <p>
+        {{ previous }} ·
+        {{
+          data.previousTotal
+            ? n(data.previousAi) + t(' ورود', ' entries')
+            : t('اطلاعاتی برای مقایسه نداریم', 'No comparison data')
+        }}
+      </p>
+      @for (s of providers; track s.name) {
+        <div class="provider">
+          <bdi>{{ s.name }}</bdi>
+          <div><i [style.width.%]="(100 * s.entries) / data.ai"></i></div>
+          <b>{{ n(s.entries) }}</b>
+        </div>
+      }
+    } @else {
+      <p>{{ t('اطلاعات منبع ورود در این بازه موجود نیست.', 'No entry data for this period.') }}</p>
+    }
+  </section>
+  @if (data.ai) {
+    <section class="admin-card">
+      <h2>{{ t('کدام مقاله‌ها اولین صفحهٔ بازدید بودند؟', 'Articles opened directly from AI tools') }}</h2>
+      <p>
+        {{ t('مقالات فارسی', 'Persian') }} · {{ n(language('fa')) }}　{{ t('مقالات انگلیسی', 'English') }} ·
+        {{ n(language('en')) }}
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t('مقاله', 'Article') }}</th>
+              <th>{{ t('منبع', 'Source') }}</th>
+              <th>{{ t('زبان', 'Language') }}</th>
+              <th>{{ t('ورود', 'Entries') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of data.articles; track $index) {
+              <tr>
+                <td>
+                  <bdi>{{ a.title }}</bdi>
+                </td>
+                <td>{{ a.name }}</td>
+                <td>{{ a.language === 'fa' ? t('فارسی', 'Persian') : t('انگلیسی', 'English') }}</td>
+                <td>{{ n(a.entries) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}

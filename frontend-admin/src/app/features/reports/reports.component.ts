@@ -1,3 +1,4 @@
+import { Traffic, TrafficComponent } from './traffic.component';
 import { Component, Input, OnInit, OnDestroy, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -22,12 +23,13 @@ interface Totals {
   pending: number;
 }
 interface Report {
+  traffic?: Traffic;
   totals: Totals;
   previous: Totals;
   daily: Day[];
   previousDaily: Day[];
   recent?: { time: string; url: string; title?: string; titleFa?: string }[];
-  journeys: { count: number; steps: { time: string; url: string }[] }[];
+  journeys: { count: number; steps: { time: string; source?: string; url: string }[] }[];
   topPages: { url: string; title?: string; titleFa?: string; count: number }[];
   articles: {
     topViewed: {
@@ -43,7 +45,7 @@ interface Report {
 }
 @Component({
   selector: 'app-reports',
-  imports: [RouterLink],
+  imports: [RouterLink, TrafficComponent],
   templateUrl: './reports.component.html',
   styleUrls: ['./reports.component.css', './report-visuals.css'],
 })
@@ -64,6 +66,9 @@ export class ReportsComponent implements OnInit, OnDestroy {
     ['مقاله‌ها', 'Articles'],
     ['پروژه‌ها', 'Projects'],
     ['آمار روزانه', 'Daily totals'],
+    ['منابع ورودی', 'Traffic sources'],
+    ['هوش مصنوعی', 'AI referrals'],
+    ['لینک‌ساز', 'Link builder'],
   ];
   private route = inject(ActivatedRoute);
   tab = 0;

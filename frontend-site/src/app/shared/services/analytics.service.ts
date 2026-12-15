@@ -1,9 +1,11 @@
+import { entryAttribution } from './entry-attribution';
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
+  private firstNavigation = true;
   private visitorId?: string;
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -13,6 +15,8 @@ export class AnalyticsService {
     if (!this.isBrowser) {
       return;
     }
+    const initial = this.firstNavigation;
+    this.firstNavigation = false;
     if (
       this.isAdmin() ||
       navigator.doNotTrack === '1' ||
@@ -37,6 +41,15 @@ export class AnalyticsService {
       .post('/api/analytics/track', {
         url: url.split(/[?#]/)[0],
         visitorId: this.visitorId,
+        ...(initial
+          ? entryAttribution(
+              location.search,
+              document.referrer,
+              location.hostname,
+              (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
+                ?.type,
+            )
+          : {}),
       })
       .subscribe({ error: () => undefined });
   }

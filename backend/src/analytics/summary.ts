@@ -1,6 +1,14 @@
+import { classify, traffic } from './traffic';
 export const DAY = 86400000;
 export const TEHRAN = 3.5 * 3600000; // UTC+03:30 throughout the site's history (since 2026).
-type View = { url: string; createdAt: Date; visitorId: string | null };
+type View = {
+  source?: string | null;
+  medium?: string | null;
+  campaign?: string | null;
+  url: string;
+  createdAt: Date;
+  visitorId: string | null;
+};
 type Content = { title: string; language?: string; titleFa?: string | null };
 export function canonical(url: string) {
   return (
@@ -11,7 +19,7 @@ export function canonical(url: string) {
   );
 }
 export function summarize(rows: View[], start: number, days: number, content: Map<string, Content>) {
-  const people = new Map<string, { time: Date; url: string }[]>();
+  const people = new Map<string, { time: Date; url: string; source?: string }[]>();
   const daily = Array.from({ length: days }, (_, i) => ({
     date: new Date(start + TEHRAN + i * DAY).toISOString().slice(0, 10),
     count: 0,
@@ -21,7 +29,7 @@ export function summarize(rows: View[], start: number, days: number, content: Ma
   let unknown = 0,
     articleViews = 0,
     projectViews = 0;
-  for (const { url, visitorId, createdAt } of rows) {
+  for (const { url, visitorId, createdAt, source } of rows) {
     const day = daily[Math.floor((createdAt.getTime() - start) / DAY)];
     const path = canonical(url);
     day.count++;
@@ -34,7 +42,13 @@ export function summarize(rows: View[], start: number, days: number, content: Ma
     }
     day.ids.add(visitorId);
     if (!people.has(visitorId)) people.set(visitorId, []);
-    people.get(visitorId)!.push({ time: createdAt, url: url.split(/[?#]/)[0] });
+    people
+      .get(visitorId)!
+      .push({
+        ...(source ? { source: classify(source).name } : {}),
+        time: createdAt,
+        url: url.split(/[?#]/)[0],
+      });
   }
   const recent = rows
     .filter((row) => !row.visitorId)
@@ -49,6 +63,7 @@ export function summarize(rows: View[], start: number, days: number, content: Ma
     .map(([url, count]) => ({ url, count, ...content.get(url) }))
     .sort((a, b) => b.count - a.count);
   return {
+    traffic: traffic(rows, content, canonical),
     totals: {
       pageViews: rows.length,
       visitors: people.size || (unknown ? null : 0),

@@ -69,6 +69,7 @@ nav button[aria-pressed='true'] {
   color: white;
 }
 .tabs {
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--line);
   margin-bottom: 22px;
   overflow: auto;

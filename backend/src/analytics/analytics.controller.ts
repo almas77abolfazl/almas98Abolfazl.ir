@@ -52,7 +52,17 @@ export class AnalyticsController {
     }
     return this.prisma.pageView.create({
       select: { id: true, url: true },
-      data: { url: this.normalizeUrl(rawUrl), ...(body.visitorId ? { visitorId: body.visitorId } : {}) },
+      data: {
+        url: this.normalizeUrl(rawUrl),
+        ...(body.source?.trim()
+          ? {
+              source: body.source.trim().toLowerCase(),
+              medium: body.medium?.trim(),
+              campaign: body.campaign?.trim(),
+            }
+          : {}),
+        ...(body.visitorId ? { visitorId: body.visitorId } : {}),
+      },
     });
   }
 
@@ -99,7 +109,7 @@ export class AnalyticsController {
     const [views, articles, projects, messages, pending] = await Promise.all([
       this.prisma.pageView.findMany({
         where: { createdAt: { gte: new Date(start - duration), lt: createdAt.lt } },
-        select: { url: true, visitorId: true, createdAt: true },
+        select: { url: true, visitorId: true, createdAt: true, source: true, medium: true, campaign: true },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       }),
       this.prisma.articles.findMany({
@@ -156,6 +166,7 @@ export class AnalyticsController {
       daily: current.daily,
       topPages: current.topPages,
       recent: current.recent,
+      traffic: { ...current.traffic, previousAi: previous.traffic.ai, previousTotal: previous.traffic.total },
       articles: {
         topViewed: items,
         topLiked: [...items].sort((a, b) => b.likeCount - a.likeCount).slice(0, 10),

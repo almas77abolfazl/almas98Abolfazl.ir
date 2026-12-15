@@ -19,6 +19,7 @@ describe('AnalyticsService', () => {
     const service = TestBed.inject(AnalyticsService);
     for (const url of ['/', '/blog', '/blog/a', '/blog', '/?src=test']) service.track(url);
     expect(post.calls.count()).toBe(5);
+    for (const args of post.calls.allArgs().slice(1)) expect(args[1].source).toBeUndefined();
     const id = localStorage.getItem(key);
     expect(id).toBeTruthy();
     for (const args of post.calls.allArgs()) expect(args[1].visitorId).toBe(id);

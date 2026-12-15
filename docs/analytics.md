@@ -14,3 +14,9 @@ The dashboard opens on today in Tehran. Reports open on the last 30 calendar day
 Apply the nullable PageView.visitorId UUID column first. The backend container runs Prisma db push at startup. Verify the column and deploy the backend before the panel and public frontend. Existing records need no update. Retain the nullable column on application rollback.
 
 The identifier persists until browser storage is cleared, and stored views have no automatic expiry. The footer provides a browser opt-out that also clears the identifier. Do Not Track and Global Privacy Control suppress tracking. The report lists up to 100 recent unidentified views separately.
+
+## Entry sources
+
+The first navigation in a fresh document records the utm_source label or the external hostname. Refreshes, history restores and same-host referrals do not create entries. No source on a new entry is labeled direct or unknown. Null sources on older rows and internal navigation are excluded. Entries are not timed sessions. A returning browser can have several entries, even from different providers.
+
+Only use public labels in utm_source, utm_medium and utm_campaign. Labels are self-reported, not proof of origin. The referrer path and query are never sent. AI article rankings count direct article landings and use article language. Campaign counts require a medium or campaign tag.

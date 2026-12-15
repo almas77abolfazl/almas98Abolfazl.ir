@@ -211,6 +211,9 @@ enum TestimonialStatus {
 model PageView {
   id        String   @id @default(uuid())
   url       String
+  source    String? @db.VarChar(160)
+  medium    String? @db.VarChar(80)
+  campaign  String? @db.VarChar(80)
   visitorId String? @db.Uuid
   ipHash    String?
   createdAt DateTime @default(now())

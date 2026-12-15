@@ -31,6 +31,13 @@
     <button (click)="load(days)">{{ t('دوباره تلاش کن', 'Retry') }}</button>
   </p>
 } @else if (report(); as r) {
+  @if (tab >= 5 && r.traffic) {
+    <app-traffic
+      [mode]="tab"
+      [data]="r.traffic"
+      [previous]="period(r.previousDaily[0].date, r.previousDaily[days - 1].date)"
+    />
+  }
   @if (tab === 0) {
     <div class="cards">
       @for (card of cards(r); track $index) {
@@ -212,6 +219,14 @@
             <div class="row">
               <span>{{ date(s.time, true) }}</span
               ><bdi>{{ label(s.url) }}</bdi>
+              @if (s.source) {
+                <b
+                  >{{ t('ورود از', 'From') }}
+                  <bdi>{{
+                    s.source === 'direct' ? t('مستقیم یا نامشخص', 'Direct or unknown') : s.source
+                  }}</bdi></b
+                >
+              }
             </div>
           }
         </details>
