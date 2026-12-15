@@ -60,3 +60,7 @@ kilo.json
 .env.production
 .env.staging
 /uploads/
+
+.env.development
+frontend-site/test-out*.css
+.jules/

@@ -5,7 +5,7 @@
       "label": "postgres:start",
       "detail": "Start PostgreSQL container and wait until healthy",
       "type": "shell",
-      "command": "docker-compose -f docker-compose.dev.yml up -d postgres; do { Start-Sleep 2 } until ((docker inspect --format '{{.State.Health.Status}}' dev-postgres) -eq 'healthy'); Write-Host 'PostgreSQL ready!' -ForegroundColor Green",
+      "command": "docker compose -f docker-compose.dev.yml up -d --wait postgres",
       "options": {
         "cwd": "${workspaceFolder}",
         "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] }
@@ -20,9 +20,9 @@
     },
     {
       "label": "backend:setup",
-      "detail": "Copy .env.development → .env and push Prisma schema",
+      "detail": "Initialize missing backend environment and sync the local Prisma schema",
       "type": "shell",
-      "command": "Copy-Item .env.development .env -Force -ErrorAction SilentlyContinue; npm run prisma:push",
+      "command": "if (-not (Test-Path .env)) { Copy-Item .env.example .env }; npm run prisma:push",
       "options": {
         "cwd": "${workspaceFolder}/backend",
         "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] }

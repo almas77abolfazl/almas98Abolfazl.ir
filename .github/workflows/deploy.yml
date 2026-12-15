@@ -3,6 +3,14 @@ name: CI & Production Deployment
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.vscode/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/dependabot.yml'
+      - '**/.env.example'
+      - '.gitignore'
   workflow_dispatch:
 
 concurrency:
@@ -44,7 +52,7 @@ jobs:
     name: Deploy to Production VPS
     needs: verify
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[no deploy]'))
     steps:
       - name: Execute remote deployment commands
         uses: appleboy/ssh-action@v1.2.0
