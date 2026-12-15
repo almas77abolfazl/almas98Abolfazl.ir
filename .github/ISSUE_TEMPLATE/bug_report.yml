@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a reproducible problem with the site, editor or API.
+body:
+  - type: markdown
+    attributes:
+      value: Use private vulnerability reporting for security issues. Remove credentials and personal data.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options: [Public site, Admin panel, API, Deployment, Documentation]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this?
+      description: Include the page, language, browser or runtime and steps.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
