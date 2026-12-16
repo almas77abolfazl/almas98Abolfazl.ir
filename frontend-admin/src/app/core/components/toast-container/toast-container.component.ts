@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { ToastService } from '../../core/services/toast.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-toast-container',

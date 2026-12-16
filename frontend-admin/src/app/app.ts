@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ToastContainerComponent } from './core/components/toast-container.component';
-import { ConfirmDialogComponent } from './core/components/confirm-dialog.component';
+import { ToastContainerComponent } from './core/components/toast-container/toast-container.component';
+import { ConfirmDialogComponent } from './core/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-root',

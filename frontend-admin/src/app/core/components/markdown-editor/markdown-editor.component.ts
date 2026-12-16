@@ -2,8 +2,8 @@ import { Component, ViewChild, ElementRef, computed, signal, inject, Input, Chan
 import { FormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { marked } from 'marked';
-import { AdminI18nService } from '../../core/services/admin-i18n.service';
-import { ToastService } from '../../core/services/toast.service';
+import { AdminI18nService } from '../../services/admin-i18n.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-markdown-editor',

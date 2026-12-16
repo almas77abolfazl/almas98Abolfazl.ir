@@ -47,6 +47,6 @@ The public app records browser navigation after redirects. [Analytics](analytics
 | Change | Start here | Also check |
 | --- | --- | --- |
 | Add a profile field | [Schema](../backend/prisma/schema.prisma) and [admin DTOs](../backend/src/admin) | Public API types, admin forms and Persian fallback |
-| Change article formatting | [Public renderer](../frontend-site/src/app/shared/services/markdown.service.ts) | [Editor](../frontend-admin/src/app/core/components/markdown-editor.component.ts), tables, code and mixed-direction text |
+| Change article formatting | [Public renderer](../frontend-site/src/app/shared/services/markdown.service.ts) | [Editor](../frontend-admin/src/app/core/components/markdown-editor/markdown-editor.component.ts), tables, code and mixed-direction text |
 | Add a report | [Analytics controller](../backend/src/analytics/analytics.controller.ts) | Period boundaries, legacy rows, both admin languages and response privacy |
 | Change routing or builds | [Client routes](../frontend-site/src/app/app.routes.ts) | Server routes, proxy configuration and [deployment](DEPLOYMENT.md) |

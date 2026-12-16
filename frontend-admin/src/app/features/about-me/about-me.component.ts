@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AdminI18nService } from '../../core/services/admin-i18n.service';
 import { ToastService } from '../../core/services/toast.service';
-import { ImageUploadComponent } from '../../core/components/image-upload.component';
-import { FileUploadComponent } from '../../core/components/file-upload.component';
+import { ImageUploadComponent } from '../../core/components/image-upload/image-upload.component';
+import { FileUploadComponent } from '../../core/components/file-upload/file-upload.component';
 
 interface AboutMe {
   id?: string;

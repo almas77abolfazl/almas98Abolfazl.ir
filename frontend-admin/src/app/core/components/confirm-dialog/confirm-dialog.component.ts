@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { ConfirmService } from '../../core/services/confirm.service';
+import { ConfirmService } from '../../services/confirm.service';
 
 @Component({
   selector: 'app-confirm-dialog',

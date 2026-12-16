@@ -6,8 +6,8 @@ import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { AdminI18nService } from '../../core/services/admin-i18n.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
-import { ImageUploadComponent } from '../../core/components/image-upload.component';
-import { MarkdownEditorComponent } from '../../core/components/markdown-editor.component';
+import { ImageUploadComponent } from '../../core/components/image-upload/image-upload.component';
+import { MarkdownEditorComponent } from '../../core/components/markdown-editor/markdown-editor.component';
 
 interface Project {
   id?: string;

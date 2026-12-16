@@ -1,8 +1,8 @@
 import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, signal, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { AdminI18nService } from '../../core/services/admin-i18n.service';
-import { ToastService } from '../../core/services/toast.service';
+import { AdminI18nService } from '../../services/admin-i18n.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-file-upload',

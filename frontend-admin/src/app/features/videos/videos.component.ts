@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { AdminI18nService } from '../../core/services/admin-i18n.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
-import { ImageUploadComponent } from '../../core/components/image-upload.component';
+import { ImageUploadComponent } from '../../core/components/image-upload/image-upload.component';
 
 interface Video {
   id?: string;
