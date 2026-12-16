@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed, HostListener, ChangeDetectionStrategy, afterRenderEffect, ViewChild, ElementRef, DestroyRef, inject, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, signal, computed, HostListener, ChangeDetectionStrategy, afterRenderEffect, ViewChild, ElementRef, afterNextRender, Injector, inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { ApiService, Article } from '../../shared/services/api.service';
@@ -8,6 +8,13 @@ import { SeoService } from '../../shared/services/seo.service';
 import { SiteConfigService } from '../../shared/services/site-config.service';
 import { MarkdownService } from '../../shared/services/markdown.service';
 import Prism from '../../shared/utils/prism';
+
+interface TocItem {
+  id: string;
+  href: string;
+  text: string;
+  level: 2 | 3;
+}
 
 @Component({
   selector: 'app-article-detail',
@@ -21,7 +28,8 @@ export class ArticleDetailComponent implements OnInit {
   liked = signal(false);
   likeCount = signal(0);
   progress = signal(0);
-  toc = signal<{ id: string; text: string; level: 2 | 3 }[]>([]);
+  tocOpen = signal(false);
+  toc = signal<TocItem[]>([]);
   activeId = signal<string>('');
 
   showBackToTop = computed(() => this.progress() > 12);
@@ -33,8 +41,9 @@ export class ArticleDetailComponent implements OnInit {
   });
 
   @ViewChild('content') contentRef?: ElementRef<HTMLElement>;
-
-  private tocObserver?: IntersectionObserver;
+  @ViewChild('tocNav') tocNav?: ElementRef<HTMLElement>;
+  private headings: HTMLElement[] = [];
+  private readonly injector = inject(Injector);
   private lastSlug?: string;
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -44,8 +53,7 @@ export class ArticleDetailComponent implements OnInit {
     private route: ActivatedRoute,
     private seo: SeoService,
     private config: SiteConfigService,
-    private markdownService: MarkdownService,
-    destroyRef: DestroyRef = inject(DestroyRef)
+    private markdownService: MarkdownService
   ) {
     afterRenderEffect(() => {
       const art = this.article();
@@ -58,8 +66,6 @@ export class ArticleDetailComponent implements OnInit {
       this.lastSlug = art.slug;
       this.buildToc();
     });
-
-    destroyRef.onDestroy(() => this.tocObserver?.disconnect());
   }
 
   ngOnInit(): void {
@@ -114,6 +120,7 @@ export class ArticleDetailComponent implements OnInit {
     this.seo.setJsonLd(schema);
   }
 
+  @HostListener('window:resize')
   @HostListener('window:scroll')
   onScroll(): void {
     if (!this.isBrowser) {
@@ -122,6 +129,28 @@ export class ArticleDetailComponent implements OnInit {
     const el = document.documentElement;
     const height = el.scrollHeight - el.clientHeight;
     this.progress.set(height > 0 ? Math.min(100, (el.scrollTop / height) * 100) : 0);
+    if (!this.headings.length) return;
+
+    // Find the last heading above the reading line, even between distant headings.
+    let low = 0;
+    let high = this.headings.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (this.headings[mid].getBoundingClientRect().top <= 110) low = mid + 1;
+      else high = mid;
+    }
+    const index = el.scrollTop >= height - 1 ? this.headings.length - 1 : Math.max(0, low - 1);
+    const id = this.headings[index].id;
+    if (this.activeId() === id) return;
+    this.activeId.set(id);
+    const nav = this.tocNav?.nativeElement;
+    const link = nav?.children[index] as HTMLElement | undefined;
+    if (nav && link && nav.clientHeight) {
+      const top = link.offsetTop;
+      const bottom = top + link.offsetHeight;
+      if (top < nav.scrollTop) nav.scrollTop = top;
+      else if (bottom > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom - nav.clientHeight;
+    }
   }
 
   toggleLike(): void {
@@ -152,11 +181,25 @@ export class ArticleDetailComponent implements OnInit {
     }
   }
 
-  copyTocClick(id: string): void {
-    if (!this.isBrowser) {
-      return;
+  jumpToSection(event: MouseEvent, id: string): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const target = this.headings.find(heading => heading.id === id);
+    if (!target) return;
+
+    history.replaceState(history.state, '', (event.currentTarget as HTMLAnchorElement).href);
+    const jump = () => {
+      target.focus({ preventScroll: true });
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
+    };
+    if (this.tocOpen()) {
+      // Measure the destination after the mobile list has collapsed.
+      this.tocOpen.set(false);
+      afterNextRender(jump, { injector: this.injector });
+    } else {
+      jump();
     }
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   scrollTop(): void {
@@ -182,13 +225,14 @@ export class ArticleDetailComponent implements OnInit {
     if (headings.length < 2) {
       this.toc.set([]);
       this.activeId.set('');
-      this.tocObserver?.disconnect();
-      this.tocObserver = undefined;
+      this.headings = [];
       return;
     }
 
     const seen = new Map<string, number>();
-    const items: { id: string; text: string; level: 2 | 3 }[] = [];
+    // A bare #fragment resolves against the application's <base href="/">.
+    const page = window.location.href.split('#')[0];
+    const items: TocItem[] = [];
     for (const el of headings) {
       const text = (el.textContent ?? '').trim();
       const base = this.slugify(text) || 'section';
@@ -201,55 +245,16 @@ export class ArticleDetailComponent implements OnInit {
       seen.set(base, n + 1);
       seen.set(id, 1);
       el.id = id;
-      items.push({ id, text, level: el.tagName === 'H2' ? 2 : 3 });
+      el.tabIndex = -1;
+      items.push({ id, href: page + '#' + encodeURIComponent(id), text, level: el.tagName === 'H2' ? 2 : 3 });
     }
+    this.headings = headings;
     this.toc.set(items);
-    this.activeId.set(items[0].id);
-
-    this.tocObserver?.disconnect();
-    const visible = new Set<string>();
-    this.tocObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = (entry.target as HTMLElement).id;
-          if (entry.isIntersecting) {
-            visible.add(id);
-          } else {
-            visible.delete(id);
-          }
-        }
-        let topId = '';
-        let topY = Infinity;
-        if (visible.size) {
-          for (const id of visible) {
-            const el = document.getElementById(id);
-            if (!el) {
-              continue;
-            }
-            const y = el.getBoundingClientRect().top;
-            if (y < topY) {
-              topY = y;
-              topId = id;
-            }
-          }
-        }
-        if (!topId) {
-          let lastAbove = '';
-          for (const item of items) {
-            const el = document.getElementById(item.id);
-            if (el && el.getBoundingClientRect().top < 120) {
-              lastAbove = item.id;
-            }
-          }
-          topId = lastAbove || items[0].id;
-        }
-        this.activeId.set(topId);
-      },
-      { rootMargin: '0px 0px -65% 0px', threshold: 0 }
-    );
-    for (const el of headings) {
-      this.tocObserver.observe(el);
-    }
+    afterNextRender(() => {
+      const target = headings.find(heading => encodeURIComponent(heading.id) === location.hash.slice(1));
+      target?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      this.onScroll();
+    }, { injector: this.injector });
   }
 
   private enhanceCodeBlocks(host: HTMLElement): void {

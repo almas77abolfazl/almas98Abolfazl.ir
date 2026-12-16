@@ -32,28 +32,40 @@
   } @else if (article(); as art) {
     <div class="lg:flex lg:gap-10">
 
-      <!-- Mobile TOC -->
       @if (toc().length >= 2) {
-        <details class="lg:hidden mb-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40">
-          <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
-            {{ i18n.t('tableOfContents') }}
-          </summary>
-          <nav class="article-toc px-3 pb-3">
+        <aside class="mb-6 min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 lg:sticky lg:top-24 lg:order-last lg:mb-0 lg:w-72 lg:shrink-0 lg:self-start print:hidden">
+          <div class="relative flex items-center gap-2.5 px-4 py-3.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <svg class="size-5 brand-text" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h.1M4 12h.1M4 18h.1M9 6h11M9 12h11M9 18h8"/>
+            </svg>
+            <h2 class="hidden lg:block">{{ i18n.t('tableOfContents') }}</h2>
+            <button type="button" class="flex flex-1 items-center justify-between after:absolute after:inset-0 lg:hidden"
+              aria-controls="article-toc" [attr.aria-expanded]="tocOpen()" (click)="tocOpen.set(!tocOpen())">
+              {{ i18n.t('tableOfContents') }}
+              <svg class="size-4 transition-transform" [class.rotate-180]="tocOpen()" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+          <nav #tocNav id="article-toc" [attr.aria-label]="i18n.t('tableOfContents')"
+            [dir]="art.language === 'fa' ? 'rtl' : 'ltr'" [attr.lang]="art.language"
+            class="article-toc relative max-h-[50dvh] overflow-y-auto overscroll-contain border-t border-slate-100 p-2 dark:border-slate-800 lg:max-h-[calc(100dvh-11rem)] lg:block"
+            [class.hidden]="!tocOpen()">
             @for (item of toc(); track item.id) {
-              <a class="toc-link"
-                [class.lvl-3]="item.level === 3"
-                [class.active]="activeId() === item.id"
-                [href]="'#' + item.id"
-                (click)="copyTocClick(item.id)">{{ item.text }}</a>
+              <a class="toc-link" [class.lvl-3]="item.level === 3"
+                [attr.aria-current]="activeId() === item.id ? 'location' : null"
+                [href]="item.href" (click)="jumpToSection($event, item.id)">
+                <bdi>{{ item.text }}</bdi>
+              </a>
             }
           </nav>
-        </details>
+        </aside>
       }
 
       <article class="lg:flex-1 min-w-0">
         @if (art.coverUrl) {
-          <div class="w-full h-64 md:h-80 rounded-2xl overflow-hidden mb-8">
-            <img [src]="art.coverUrl" [alt]="art.title" loading="lazy" decoding="async" class="w-full h-full object-cover">
+          <div class="w-full overflow-hidden rounded-2xl mb-6 sm:mb-8">
+            <img [src]="art.coverUrl" [alt]="art.title" decoding="async" class="block w-full h-auto max-h-80 object-contain">
           </div>
         }
 
@@ -117,25 +129,6 @@
           </button>
         </div>
       </article>
-
-      <!-- Desktop TOC -->
-      @if (toc().length >= 2) {
-        <aside class="hidden lg:block lg:w-60 lg:sticky lg:top-24 lg:self-start">
-          <p class="mb-3 px-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-            {{ i18n.t('tableOfContents') }}
-          </p>
-          <nav class="article-toc">
-            @for (item of toc(); track item.id) {
-              <a class="toc-link"
-                [class.lvl-3]="item.level === 3"
-                [class.active]="activeId() === item.id"
-                [href]="'#' + item.id"
-                (click)="copyTocClick(item.id)">{{ item.text }}</a>
-            }
-          </nav>
-        </aside>
-      }
-
     </div>
   } @else {
     <div class="text-center py-20">
