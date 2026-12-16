@@ -1,7 +1,7 @@
-import { Component, OnInit, signal, DestroyRef, inject } from '@angular/core';
+import { Component, OnInit, computed, signal, DestroyRef, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { ApiService, AboutMe, Experience, Education, Skill, SkillCategory } from '../../shared/services/api.service';
+import { ApiService, Skill, SkillCategory } from '../../shared/services/api.service';
 import { I18nService } from '../../shared/services/i18n.service';
 import { SeoService } from '../../shared/services/seo.service';
 import { SiteSettingsService } from '../../shared/services/site-settings.service';
@@ -42,6 +42,12 @@ export class AboutMeComponent implements OnInit {
 
   aboutMe = toSignal(this.api.getAboutMe());
   experiences = toSignal(this.api.getExperiences(), { initialValue: [] });
+  readonly jobs = computed(() => this.experiences().map(exp => {
+    const text = this.i18n.isFa ? exp.descriptionFa || exp.description : exp.description || exp.descriptionFa;
+    const [intro, ...highlights] = (text ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    return { exp, intro, highlights };
+  }));
+
   educations = toSignal(this.api.getEducations(), { initialValue: [] });
   groups = signal<SkillGroup[]>([]);
   isLoading = signal(true);
@@ -171,6 +177,7 @@ export class AboutMeComponent implements OnInit {
     return new Date(dateStr).toLocaleDateString(this.i18n.currentLang() === 'fa' ? 'fa-IR' : 'en-US', {
       year: 'numeric',
       month: 'short',
+      timeZone: 'Asia/Tehran',
     });
   }
 

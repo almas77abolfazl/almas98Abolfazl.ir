@@ -26,6 +26,8 @@ flowchart LR
 
 English URLs live at the root. Persian URLs use `/fa`. The [language service](../frontend-site/src/app/shared/services/i18n.service.ts) updates language and direction on navigation, including browser history. The URL controls interface language. Each article has its own language and content. Opening the Persian shell does not translate an English article.
 
+Project cards show the first paragraph of the description with inline **bold** emphasis. The full project page renders Markdown. In the experience tab, the first non-empty line introduces a role and each subsequent non-empty line becomes a highlight.
+
 The [article reader](../frontend-site/src/app/features/article-detail/article-detail.component.ts) builds its table of contents from the rendered H2 and H3 headings. The list follows the article's text direction. Selecting a section updates the current URL fragment in place, preserving the query string and avoiding a new page view. The mobile list collapses before scrolling so the selected heading stays below the header.
 
 | Public route | Purpose |

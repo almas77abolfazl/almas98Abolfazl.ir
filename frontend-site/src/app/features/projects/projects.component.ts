@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
 import { ApiService, Project } from '../../shared/services/api.service';
@@ -15,6 +15,15 @@ import { SeoService } from '../../shared/services/seo.service';
 export class ProjectsComponent implements OnInit {
   projects = signal<Project[]>([]);
   loading = signal(true);
+
+  // Cards only need inline emphasis. Keep links, images and HTML out of the preview DOM.
+  readonly cards = computed(() => this.projects().map(project => {
+    const text = this.i18n.isFa
+      ? project.descriptionFa || project.description
+      : project.description || project.descriptionFa;
+    const preview = (text ?? '').trim().split(/\r?\n\s*\r?\n/, 1)[0];
+    return { project, parts: preview.split(/\*\*([^*\n]+)\*\*/) };
+  }));
 
   constructor(
     public i18n: I18nService,

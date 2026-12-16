@@ -16,7 +16,8 @@
     </div>
   } @else {
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      @for (project of projects(); track project.id) {
+      @for (card of cards(); track card.project.id) {
+        @let project = card.project;
       <div class="flex flex-col bg-white dark:bg-slate-800 rounded-2xl overflow-hidden shadow-sm border border-slate-100 dark:border-slate-700 card-hover group">
         @if (project.coverUrl) {
           <a [routerLink]="i18n.route('/projects/' + project.id)" class="block w-full aspect-video bg-slate-100 dark:bg-slate-900">
@@ -31,7 +32,9 @@
           </a>
             @if (project.description || project.descriptionFa) {
               <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3">
-                {{ i18n.isFa ? (project.descriptionFa || project.description) : project.description }}
+                @for (part of card.parts; track $index) {
+                  @if ($odd) {<strong class="font-bold text-slate-800 dark:text-slate-100">{{ part }}</strong>} @else {<ng-container>{{ part }}</ng-container>}
+                }
               </p>
             }
 
