@@ -1,15 +1,24 @@
-<footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-  <div class="page-shell py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-    <div class="flex items-center gap-2">
-      <div class="w-6 h-6 rounded-md brand-gradient bg-linear-to-br flex items-center justify-center text-white text-xs font-bold">{{ config.brandInitial() }}</div>
-      <span class="text-sm text-slate-500 dark:text-slate-400">{{ config.siteName() }}</span>
+<footer class="border-t border-slate-200 bg-white text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+  <div class="page-shell flex flex-col items-center justify-between gap-3 py-6 md:flex-row">
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <bdi dir="ltr" class="tabular-nums">© {{ currentYear }}</bdi>
+      <span aria-hidden="true" class="text-slate-400">·</span>
+      <span class="inline-flex items-center gap-1.5">
+        {{ i18n.isFa ? 'ساخته شده با' : 'Made with' }}
+        <svg viewBox="0 0 24 24" fill="currentColor" class="size-4 brand-text" role="img"
+          [attr.aria-label]="i18n.isFa ? 'عشق' : 'love'">
+          <path d="M12 21 3 12C-3 5 6-1 12 5 18-1 27 5 21 12Z" />
+        </svg>
+        {{ i18n.isFa ? 'توسط' : 'by' }}
+        <bdi class="font-semibold text-slate-900 dark:text-white">{{ firstName }}</bdi>
+      </span>
     </div>
-    <div class="flex items-center gap-4">
+    <div class="flex flex-wrap items-center justify-center gap-2">
       @if (socials.length) {
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-1">
           @for (s of socials; track s.key) {
             <a [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.label" [title]="s.label"
-              class="text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
+              class="grid size-10 place-items-center rounded-full hover-brand-soft brand-text-hover">
               @if (s.key === 'linkedinUrl') {
                 <svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"><path d="M19 3a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14zM8.34 18.34V9.96H5.56v8.38h2.78zM6.95 8.6a1.61 1.61 0 110-3.22 1.61 1.61 0 010 3.22zm11.39 9.74v-4.59c0-2.45-1.31-3.59-3.06-3.59a2.64 2.64 0 00-2.39 1.31v-1.12h-2.78v8.38h2.78v-4.41c0-1.16.22-2.28 1.66-2.28 1.42 0 1.44 1.33 1.44 2.36v4.33h2.35z"/></svg>
               } @else if (s.key === 'githubUrl') {
@@ -28,24 +37,53 @@
 
       <a href="/feed.xml" target="_blank" rel="noopener"
         [attr.aria-label]="i18n.t('rssFeed')" [attr.title]="i18n.t('rssFeed')"
-        class="inline-flex items-center gap-1.5 text-sm text-slate-500 brand-text-hover dark:text-slate-400 transition-colors">
+        class="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 hover-brand-soft brand-text-hover">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
           <path d="M6.18 15.64a2.18 2.18 0 1 1 0 4.36 2.18 2.18 0 0 1 0-4.36zM4 4.44v2.83c7.03 0 12.73 5.7 12.73 12.73h2.83C19.56 11.1 12.9 4.44 4 4.44zm0 5.66v2.83a7.07 7.07 0 0 1 7.07 7.07h2.83A9.9 9.9 0 0 0 4 10.1z"/>
         </svg>
         <span>RSS</span>
       </a>
-      <p class="text-sm text-slate-400 dark:text-slate-500">
-        © {{ currentYear }} — Built with Angular &amp; NestJS
-      </p>
+      <span class="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true"></span>
+      <button type="button" class="h-10 cursor-pointer rounded-lg px-2 hover-brand-soft brand-text-hover"
+        aria-haspopup="dialog" (click)="privacy.showModal()">
+        {{ i18n.isFa ? 'حریم خصوصی' : 'Privacy' }}
+      </button>
     </div>
   </div>
-  <details class="mx-auto max-w-xl px-4 pb-4 text-center text-sm text-slate-500 dark:text-slate-400">
-    <summary class="cursor-pointer">{{ i18n.isFa ? 'حریم خصوصی و آمار بازدید' : 'Privacy and analytics' }}</summary>
-    <p class="my-2">{{ i18n.isFa
-      ? 'برای شمارش بازدیدها و بررسی مسیر حرکت در سایت، یک شناسه تصادفی در مرورگر ذخیره می‌شود. آدرس صفحه، زمان بازدید، دامنهٔ ارجاع‌دهنده و برچسب‌های کمپین همراه آن در سرور ثبت می‌شود. می‌توانید ثبت بازدیدهای بعدی را در این مرورگر متوقف کنید.'
-      : 'We store a random browser ID and record it with page paths, times, referring domains and campaign tags on our server to count visits and understand navigation. You can stop future tracking in this browser.' }}</p>
-    <button type="button" class="underline" (click)="toggleAnalytics()">
-      {{ analyticsDisabled() ? (i18n.isFa ? 'فعال کردن ثبت بازدید' : 'Enable analytics') : (i18n.isFa ? 'توقف ثبت بازدید' : 'Disable analytics') }}
-    </button>
-  </details>
+
+  <dialog #privacy aria-labelledby="privacy-title"
+    class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 text-start text-slate-900 shadow-xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm dark:bg-slate-900 dark:text-white"
+    (click)="$event.target === privacy && privacy.close()">
+    <div class="p-6">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="privacy-title" class="text-lg font-bold">{{ i18n.isFa ? 'حریم خصوصی و آمار بازدید' : 'Privacy and analytics' }}</h2>
+        <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full hover-brand-soft"
+          [attr.aria-label]="i18n.t('close')" (click)="privacy.close()">
+          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" d="M6 6l12 12M6 18 18 6"/>
+          </svg>
+        </button>
+      </div>
+      <div class="my-4 space-y-3 leading-7 text-slate-600 dark:text-slate-300">
+        @if (i18n.isFa) {
+          <p>برای اینکه با دیدن چند صفحه فقط یک بار در آمار بازدیدکنندگان شمرده شوید، یک شناسهٔ تصادفی در مرورگرتان ذخیره می‌شود.</p>
+          <p>سرور این شناسه، مسیر صفحه و زمان بازدید را ثبت می‌کند. اگر از لینک دیگری وارد شوید، ممکن است نام دامنهٔ مبدأ یا برچسب‌های کمپین هم ثبت شوند.</p>
+          <p>با توقف ثبت بازدید، شناسه از این مرورگر پاک می‌شود. بازدیدهای قبلی در آمار می‌مانند.</p>
+        } @else {
+          <p>This site stores a random ID in your browser so that visiting several pages counts as one visitor.</p>
+          <p>The server records this ID, the page path and the time of each visit. It may also record the referring domain or campaign tags.</p>
+          <p>Turning off analytics removes the ID from this browser. Past visits stay in the reports.</p>
+        }
+      </div>
+      @if (storageError()) {
+        <p role="alert" class="mb-3 text-sm text-red-600 dark:text-red-300">
+          {{ i18n.isFa ? 'مرورگر اجازهٔ ذخیرهٔ این تنظیم را نداد.' : 'Your browser could not save this preference.' }}
+        </p>
+      }
+      <button type="button" class="w-full cursor-pointer rounded-xl brand-soft brand-text px-4 py-3 font-semibold"
+        (click)="toggleAnalytics()">
+        {{ analyticsDisabled() ? (i18n.isFa ? 'فعال کردن ثبت بازدید' : 'Enable analytics') : (i18n.isFa ? 'توقف ثبت بازدید' : 'Turn off analytics') }}
+      </button>
+    </div>
+  </dialog>
 </footer>

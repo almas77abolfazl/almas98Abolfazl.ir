@@ -5,7 +5,7 @@
   <div class="flex flex-wrap gap-2 mb-6">
     @for (f of filters; track f) {
       <button
-        (click)="setFilter(f)"
+        (click)="setFilter(f)" [disabled]="!!draft"
         class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors border"
         [class.bg-indigo-600]="filter() === f"
         [class.text-white]="filter() === f"
@@ -62,13 +62,57 @@
               </span>
             </div>
 
-            <p class="mt-2 whitespace-pre-line text-slate-700 dark:text-slate-300">
+            <p dir="auto" class="mt-2 text-start whitespace-pre-line text-slate-700 dark:text-slate-300">
               {{ i18n.isFa ? (item.contentFa || item.content) : item.content }}
             </p>
 
             <p class="mt-2 text-xs text-slate-400">{{ item.createdAt | date: 'medium' }}</p>
 
-            <div class="mt-3 flex gap-2">
+            @if (draft; as d) {
+              @if (d.id === item.id) {
+                <form (ngSubmit)="save()" class="mt-5">
+                  <fieldset [disabled]="saving()" class="grid min-w-0 gap-4 lg:grid-cols-2">
+                    @for (fa of [false, true]; track fa) {
+                      <div [dir]="fa ? 'rtl' : 'ltr'" [attr.lang]="fa ? 'fa' : 'en'" class="space-y-3">
+                        <h4 class="font-semibold">{{ fa ? 'فارسی' : 'English' }}</h4>
+                        <label class="block">
+                          <span class="admin-field-label">{{ fa ? 'نام' : 'Name *' }}</span>
+                          @if (fa) {
+                            <input class="admin-input" name="authorNameFa" [(ngModel)]="d.authorNameFa" />
+                          } @else {
+                            <input class="admin-input" name="authorName" [(ngModel)]="d.authorName" required />
+                          }
+                        </label>
+                        <label class="block">
+                          <span class="admin-field-label">{{ fa ? 'سمت و شرکت' : 'Role and company' }}</span>
+                          @if (fa) {
+                            <input class="admin-input" name="companyRoleFa" [(ngModel)]="d.companyRoleFa" />
+                          } @else {
+                            <input class="admin-input" name="companyRole" [(ngModel)]="d.companyRole" />
+                          }
+                        </label>
+                        <label class="block">
+                          <span class="admin-field-label">{{ fa ? 'متن توصیه‌نامه' : 'Testimonial *' }}</span>
+                          @if (fa) {
+                            <textarea class="admin-input" name="contentFa" dir="auto" rows="8" [(ngModel)]="d.contentFa"></textarea>
+                          } @else {
+                            <textarea class="admin-input" name="content" dir="auto" rows="8" [(ngModel)]="d.content" required></textarea>
+                          }
+                        </label>
+                      </div>
+                    }
+                  </fieldset>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <button class="admin-btn admin-btn-primary" [disabled]="saving() || !d.authorName.trim() || !d.content.trim()">{{ i18n.t('save') }}</button>
+                    <button type="button" class="admin-btn admin-btn-ghost" [disabled]="saving()" (click)="draft = null">{{ i18n.t('cancel') }}</button>
+                  </div>
+                </form>
+              }
+            } @else {
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" class="admin-btn admin-btn-ghost" (click)="edit(item)">
+                {{ i18n.isFa ? 'ویرایش و ترجمه' : 'Edit and translate' }}
+              </button>
               @if (item.status !== 'APPROVED') {
                 <button (click)="setStatus(item.id, 'APPROVED')" class="admin-btn admin-btn-primary">
                   {{ i18n.t('test_approve') }}
@@ -80,6 +124,7 @@
                 </button>
               }
             </div>
+            }
           </div>
         </div>
       </div>

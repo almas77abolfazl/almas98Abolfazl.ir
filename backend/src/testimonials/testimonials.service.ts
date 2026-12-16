@@ -12,6 +12,7 @@ export class TestimonialsService {
   getApproved() {
     return this.prisma.testimonial.findMany({
       where: { status: 'APPROVED' },
+      omit: { email: true },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -28,6 +29,7 @@ export class TestimonialsService {
   }) {
     return this.prisma.testimonial.create({
       data: { ...data, status: 'PENDING' },
+      omit: { email: true },
     });
   }
 

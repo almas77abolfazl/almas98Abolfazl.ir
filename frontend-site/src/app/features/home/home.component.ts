@@ -33,6 +33,7 @@ export class HomeComponent implements OnInit {
   testimonialError = signal('');
   uploadingImage = signal(false);
   selectedTestimonial = signal<Testimonial | null>(null);
+  showEnglish = signal(false);
 
   constructor(
     public i18n: I18nService,
@@ -228,6 +229,11 @@ export class HomeComponent implements OnInit {
     return (name || '?').trim().charAt(0).toUpperCase();
   }
 
+  hasEnglishAlternative(t: Testimonial): boolean {
+    const fa = t.contentFa?.trim();
+    return this.i18n.isFa && !!fa && fa !== t.content.trim();
+  }
+
   isLong(t: Testimonial): boolean {
     const text = this.i18n.isFa ? (t.contentFa || t.content) : t.content;
     return (text || '').length > 120;
@@ -239,6 +245,7 @@ export class HomeComponent implements OnInit {
   private testiStartScroll = 0;
 
   onTestiDown(e: MouseEvent, el: HTMLElement): void {
+    if (el.scrollWidth <= el.clientWidth) return;
     this.testiDown = true;
     this.testiDragged = false;
     this.testiStartX = e.pageX;
@@ -268,6 +275,7 @@ export class HomeComponent implements OnInit {
       this.testiDragged = false;
       return;
     }
+    this.showEnglish.set(false);
     this.selectedTestimonial.set(t);
     document.body.classList.add('overflow-hidden');
   }

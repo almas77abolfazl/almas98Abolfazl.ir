@@ -7,11 +7,12 @@ import { PrismaService } from '../src/prisma/prisma.service';
 describe('Portfolio API smoke tests', () => {
   let app: INestApplication;
   const findMany = jest.fn().mockResolvedValue([]);
+  const testimonials = jest.fn().mockResolvedValue([]);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
-      .useValue({ articles: { findMany } })
+      .useValue({ articles: { findMany }, testimonial: { findMany: testimonials } })
       .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
@@ -29,5 +30,12 @@ describe('Portfolio API smoke tests', () => {
 
   it('requires authentication for visitor reports', async () => {
     await request(app.getHttpServer()).get('/api/analytics/reports').expect(401);
+  });
+
+  it('only queries approved testimonials without email for the public site', async () => {
+    await request(app.getHttpServer()).get('/api/testimonials').expect(200, []);
+    expect(testimonials).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { status: 'APPROVED' }, omit: { email: true } }),
+    );
   });
 });

@@ -13,6 +13,7 @@ export class FooterComponent implements OnInit {
   aboutMe = signal<AboutMe | undefined>(undefined);
 
   analyticsDisabled = signal(false);
+  storageError = signal(false);
   constructor(public i18n: I18nService, private api: ApiService, public config: SiteConfigService) {
     afterNextRender(() => {
       try { this.analyticsDisabled.set(localStorage.getItem('analytics.disabled') === '1'); }
@@ -26,7 +27,8 @@ export class FooterComponent implements OnInit {
       localStorage.setItem('analytics.disabled', disabled ? '1' : '0');
       if (disabled) localStorage.removeItem('analytics.visitor.v1');
       this.analyticsDisabled.set(disabled);
-    } catch { this.analyticsDisabled.set(true); }
+      this.storageError.set(false);
+    } catch { this.storageError.set(true); }
   }
 
   ngOnInit(): void {
@@ -48,7 +50,11 @@ export class FooterComponent implements OnInit {
       .map(([k, label]) => ({ key: k as string, url: about[k] as string, label }));
   }
 
-  get currentYear(): number {
-    return new Date().getFullYear();
+  get firstName(): string {
+    return this.config.displayName().trim().split(/\s+/)[0];
+  }
+
+  get currentYear(): string {
+    return new Date().getFullYear().toLocaleString(this.i18n.isFa ? 'fa-IR' : 'en', { useGrouping: false });
   }
 }
