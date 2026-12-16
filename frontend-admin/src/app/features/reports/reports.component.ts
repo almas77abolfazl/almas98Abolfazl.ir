@@ -47,7 +47,7 @@ interface Report {
   selector: 'app-reports',
   imports: [RouterLink, TrafficComponent],
   templateUrl: './reports.component.html',
-  styleUrls: ['./reports.component.css', './report-visuals.css'],
+  styleUrls: ['./reports.component.css', './report-visuals.css', './journeys.css'],
 })
 export class ReportsComponent implements OnInit, OnDestroy {
   @Input() dashboard = false;

@@ -32,7 +32,9 @@ describe('Reports', () => {
       articles: { topViewed: [] },
       projects: { topViewed: [] },
       journeys: [
-        { count: 5, steps: ['/', '/blog', '/blog/a', '/blog', '/'].map((url) => ({ url, time: day.date })) },
+        { count: 5, steps: ['/', '/blog', '/blog/a', '/blog', '/'].map((url, i) => ({
+          url, time: day.date, source: i === 0 ? 'GitHub' : undefined,
+        })) },
       ],
     });
     fixture.detectChanges();
@@ -41,7 +43,12 @@ describe('Reports', () => {
     const tabs = el.querySelectorAll<HTMLButtonElement>('.tabs button');
     tabs[1].click();
     fixture.detectChanges();
-    expect(el.querySelectorAll('details .row').length).toBe(5);
+    const steps = el.querySelectorAll('details ol li');
+    expect(steps.length).toBe(5);
+    expect(steps[0].querySelector('.source')?.textContent).toContain('GitHub');
+    expect(steps[1].querySelector('.source')).toBeNull();
+    expect(steps[4].querySelector('.step')?.textContent).toBe('5');
+    expect(el.querySelector('summary .latest')?.textContent).toContain('Last viewed');
     expect(el.querySelectorAll('details').length).toBe(1);
     fixture.componentInstance.load(7);
     const week = Array.from({ length: 7 }, (_, i) => ({ ...day, date: '2026-12-' + (10 + i), count: i }));

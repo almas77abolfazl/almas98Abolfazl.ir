@@ -203,32 +203,43 @@
         <p>
           {{
             t(
-              'هر شماره یک مرورگر است. برای دیدن صفحه‌ها روی شماره بزنید.',
-              'Each number represents a browser. Select it to see the pages.'
+              'هر ردیف یک مرورگر است. برای دیدن ترتیب بازدیدها، ردیف را باز کنید.',
+              'Each row represents one browser. Expand a row to see pages in visit order.'
             )
           }}
         </p>
       }
-      @for (j of r.journeys.slice(0, limit); track $index) {
+      @for (j of r.journeys.slice(0, limit); track j) {
         <details>
           <summary>
-            {{ t('بازدیدکننده ', 'Visitor ') + n($index + 1) }} · {{ n(j.count) }}
-            {{ t('بازدید', 'views') }} · {{ date(j.steps[j.steps.length - 1].time, true) }}
+            <b>{{ t('بازدیدکننده ', 'Visitor ') + n($index + 1) }}</b>
+            <span class="views">{{ n(j.count) }} {{ t('بازدید', j.count === 1 ? 'view' : 'views') }}</span>
+            @if (j.steps.at(-1); as last) {
+              <span class="latest">{{ t('آخرین بازدید', 'Last viewed') }}
+                <time [attr.datetime]="last.time">{{ date(last.time, true) }}</time>
+              </span>
+            }
           </summary>
-          @for (s of j.steps; track $index) {
-            <div class="row">
-              <span>{{ date(s.time, true) }}</span
-              ><bdi>{{ label(s.url) }}</bdi>
-              @if (s.source) {
-                <b
-                  >{{ t('ورود از', 'From') }}
-                  <bdi>{{
-                    s.source === 'direct' ? t('مستقیم یا نامشخص', 'Direct or unknown') : s.source
-                  }}</bdi></b
-                >
-              }
-            </div>
-          }
+          <ol>
+            @for (s of j.steps; track $index) {
+              <li>
+                <span class="step">{{ n(j.count - j.steps.length + $index + 1) }}</span>
+                <time [attr.datetime]="s.time">{{ date(s.time, true) }}</time>
+                <div>
+                  <bdi>{{ label(s.url) }}</bdi>
+                  @if (s.source) {
+                    <span class="source">
+                      @if (s.source === 'direct') {
+                        {{ t('ورود مستقیم یا نامشخص', 'Direct or unknown') }}
+                      } @else {
+                        {{ t('ورود از', 'From') }} <bdi>{{ s.source }}</bdi>
+                      }
+                    </span>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
         </details>
       } @empty {
         @if (!r.totals.unknown) {

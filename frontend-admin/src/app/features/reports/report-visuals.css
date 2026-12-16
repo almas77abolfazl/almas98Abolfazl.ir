@@ -67,10 +67,8 @@
   font-size: 13px;
 }
 .rank,
-.row,
 td,
-th,
-details {
+th {
   padding: 15px 0;
   border-bottom: 1px solid var(--line);
   font-size: 15px;
