@@ -154,6 +154,8 @@ export interface SiteSettings {
 
 export interface Testimonial {
   id: string;
+  linkedinSourceUrl?: string | null;
+  linkedinProfileUrl?: string | null;
   authorName: string;
   authorNameFa?: string;
   companyRole?: string;

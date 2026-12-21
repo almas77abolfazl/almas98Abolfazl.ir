@@ -18,7 +18,7 @@ PostgreSQL 17 and Prisma 7 store the application data. The [schema](../backend/p
 | Media | File metadata, URL and alternative text. The actual files live under uploads. |
 | SiteSettings | Site name, canonical origin, theme and section visibility |
 | ContactMessage | Submitted messages and read state. Keep exports private. |
-| Testimonial | Author details and moderation state. Publish only approved submissions. |
+| Testimonial | Author details, optional LinkedIn source and author profile URLs, and moderation state. Imported recommendations use the original date in `createdAt`. The public submission form cannot set source links. Publish only approved submissions. |
 | PageView | Page path, time, optional browser UUID and optional entry labels. See [analytics](analytics.md). |
 
 ## Data conventions

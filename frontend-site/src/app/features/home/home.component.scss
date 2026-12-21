@@ -1,1 +1,11 @@
-/* Home component styles are mostly handled by Tailwind utility classes */
+.review-slide {
+  width: min(90%, 22rem);
+}
+
+@media (min-width: 48rem) {
+  .review-slide { width: calc((100% - 1.25rem) / 2); }
+}
+
+@media (min-width: 64rem) {
+  .review-slide { width: calc((100% - 2.5rem) / 3); }
+}

@@ -226,7 +226,7 @@ export class HomeComponent implements OnInit {
   }
 
   testimonialInitial(name: string): string {
-    return (name || '?').trim().charAt(0).toUpperCase();
+    return (name.trim() || '?').split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
   }
 
   hasEnglishAlternative(t: Testimonial): boolean {
@@ -234,9 +234,10 @@ export class HomeComponent implements OnInit {
     return this.i18n.isFa && !!fa && fa !== t.content.trim();
   }
 
-  isLong(t: Testimonial): boolean {
-    const text = this.i18n.isFa ? (t.contentFa || t.content) : t.content;
-    return (text || '').length > 120;
+  recommendationDate(date: string): string {
+    return new Date(date).toLocaleDateString(this.i18n.isFa ? 'fa-IR' : 'en-US', {
+      dateStyle: 'long', timeZone: 'Asia/Tehran',
+    });
   }
 
   private testiDown = false;
@@ -264,7 +265,7 @@ export class HomeComponent implements OnInit {
   }
 
   scrollTestimonials(el: HTMLElement, dir: number): void {
-    el.scrollBy({ left: dir * 340, behavior: 'smooth' });
+    el.scrollBy({ left: dir * ((el.firstElementChild?.clientWidth ?? 320) + 20), behavior: 'smooth' });
   }
 
   openTestimonial(t: Testimonial): void {

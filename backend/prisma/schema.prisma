@@ -198,6 +198,8 @@ model Testimonial {
   content       String    @db.Text
   contentFa     String?   @db.Text
   authorImageUrl String?
+  linkedinSourceUrl String?
+  linkedinProfileUrl String?
   status        TestimonialStatus @default(PENDING)
   createdAt     DateTime @default(now())
 }
