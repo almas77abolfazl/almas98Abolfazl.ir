@@ -8,6 +8,7 @@ type View = {
   url: string;
   createdAt: Date;
   visitorId: string | null;
+  ipHash?: string | null;
 };
 type Content = { title: string; language?: string; titleFa?: string | null };
 export function canonical(url: string) {
@@ -20,6 +21,8 @@ export function canonical(url: string) {
 }
 export function summarize(rows: View[], start: number, days: number, content: Map<string, Content>) {
   const people = new Map<string, { time: Date; url: string; source?: string }[]>();
+  const visitorIpHash = new Map<string, string>();
+  const ipVisitors = new Map<string, Set<string>>();
   const daily = Array.from({ length: days }, (_, i) => ({
     date: new Date(start + TEHRAN + i * DAY).toISOString().slice(0, 10),
     count: 0,
@@ -29,7 +32,7 @@ export function summarize(rows: View[], start: number, days: number, content: Ma
   let unknown = 0,
     articleViews = 0,
     projectViews = 0;
-  for (const { url, visitorId, createdAt, source } of rows) {
+  for (const { url, visitorId, ipHash, createdAt, source } of rows) {
     const day = daily[Math.floor((createdAt.getTime() - start) / DAY)];
     const path = canonical(url);
     day.count++;
@@ -41,6 +44,11 @@ export function summarize(rows: View[], start: number, days: number, content: Ma
       continue;
     }
     day.ids.add(visitorId);
+    if (ipHash) {
+      visitorIpHash.set(visitorId, ipHash);
+      if (!ipVisitors.has(ipHash)) ipVisitors.set(ipHash, new Set());
+      ipVisitors.get(ipHash)!.add(visitorId);
+    }
     if (!people.has(visitorId)) people.set(visitorId, []);
     people
       .get(visitorId)!
@@ -62,6 +70,9 @@ export function summarize(rows: View[], start: number, days: number, content: Ma
   const ranked = [...pages]
     .map(([url, count]) => ({ url, count, ...content.get(url) }))
     .sort((a, b) => b.count - a.count);
+  const sortedEntries = [...people.entries()].sort(
+    (a, b) => b[1][b[1].length - 1].time.getTime() - a[1][a[1].length - 1].time.getTime(),
+  );
   return {
     traffic: traffic(rows, content, canonical),
     totals: {
@@ -75,8 +86,11 @@ export function summarize(rows: View[], start: number, days: number, content: Ma
     topPages: ranked.slice(0, 10),
     pages,
     recent,
-    journeys: [...people.values()].sort(
-      (a, b) => b[b.length - 1].time.getTime() - a[a.length - 1].time.getTime(),
-    ),
+    journeys: sortedEntries.map(([, steps]) => steps),
+    journeyIpMeta: sortedEntries.map(([visitorId]) => {
+      const ipHash = visitorIpHash.get(visitorId);
+      const count = ipHash ? ipVisitors.get(ipHash)?.size ?? 0 : 0;
+      return count > 1 && ipHash ? { sharedSessions: count, ipTag: ipHash.slice(0, 4) } : {};
+    }),
   };
 }

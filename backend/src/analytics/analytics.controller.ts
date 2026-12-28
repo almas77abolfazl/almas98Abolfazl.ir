@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { DAY, TEHRAN, summarize } from './summary';
 import {
   BadRequestException,
@@ -20,6 +21,8 @@ import { TrackPageViewDto } from './dto/track-page-view.dto';
 const TRACK_RATE_LIMIT_MAX = 60;
 const TRACK_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const TRACK_MAX_URL_LENGTH = 500;
+const BOT_USER_AGENT_RE =
+  /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|twitterbot|linkedinbot|telegrambot|whatsapp|discordbot|applebot|semrush|ahrefs|mj12bot|dotbot|bytespider|gptbot|claudebot|anthropic-ai|petalbot|yandex|baidu|duckduckbot|headlesschrome|phantomjs|lighthouse|pagespeed|curl\/|wget\/|python-requests|go-http-client|node-fetch/i;
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -32,7 +35,7 @@ export class AnalyticsController {
   @Post('track')
   @HttpCode(200)
   track(@Body() body: TrackPageViewDto, @Req() req: Request) {
-    if (this.isAdminRequest(req)) {
+    if (this.isAdminRequest(req) || this.isBotRequest(req)) {
       return { success: true, ignored: true };
     }
     const rawUrl = body?.url;
@@ -44,7 +47,7 @@ export class AnalyticsController {
     ) {
       throw new BadRequestException('url must be a valid path starting with / (max 500 characters).');
     }
-    const ip = (req as any).ip ?? (req as any).socket?.remoteAddress ?? 'unknown';
+    const ip = this.resolveClientIp(req);
     if (
       !this.rateLimit.isAllowed(`analytics-track:${ip}`, TRACK_RATE_LIMIT_MAX, TRACK_RATE_LIMIT_WINDOW_MS)
     ) {
@@ -54,6 +57,7 @@ export class AnalyticsController {
       select: { id: true, url: true },
       data: {
         url: this.normalizeUrl(rawUrl),
+        ...(ip !== 'unknown' ? { ipHash: this.hashIp(ip) } : {}),
         ...(body.source?.trim()
           ? {
               source: body.source.trim().toLowerCase(),
@@ -64,6 +68,27 @@ export class AnalyticsController {
         ...(body.visitorId ? { visitorId: body.visitorId } : {}),
       },
     });
+  }
+
+  private isBotRequest(req: Request): boolean {
+    const ua = req.headers['user-agent'];
+    return typeof ua === 'string' && BOT_USER_AGENT_RE.test(ua);
+  }
+
+  private resolveClientIp(req: Request): string {
+    const cfIp = req.headers['cf-connecting-ip'];
+    const forwarded = req.headers['x-forwarded-for'];
+    const candidate =
+      (Array.isArray(cfIp) ? cfIp[0] : cfIp) ||
+      (typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : undefined) ||
+      (req as any).ip ||
+      (req as any).socket?.remoteAddress;
+    return typeof candidate === 'string' && candidate.trim() ? candidate.trim() : 'unknown';
+  }
+
+  private hashIp(ip: string): string {
+    const salt = process.env.ANALYTICS_IP_SALT || process.env.JWT_SECRET || 'almas-analytics-salt';
+    return createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 16);
   }
 
   private isAdminRequest(req: Request): boolean {
@@ -109,7 +134,7 @@ export class AnalyticsController {
     const [views, articles, projects, messages, pending] = await Promise.all([
       this.prisma.pageView.findMany({
         where: { createdAt: { gte: new Date(start - duration), lt: createdAt.lt } },
-        select: { url: true, visitorId: true, createdAt: true, source: true, medium: true, campaign: true },
+        select: { url: true, visitorId: true, ipHash: true, createdAt: true, source: true, medium: true, campaign: true },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       }),
       this.prisma.articles.findMany({
@@ -178,7 +203,11 @@ export class AnalyticsController {
       },
       journeys: current.journeys
         .slice(0, 100)
-        .map((steps) => ({ count: steps.length, steps: steps.slice(-100) })),
+        .map((steps, i) => ({
+          count: steps.length,
+          steps: steps.slice(-100),
+          ...(current.journeyIpMeta[i] ?? {}),
+        })),
     };
   }
 
