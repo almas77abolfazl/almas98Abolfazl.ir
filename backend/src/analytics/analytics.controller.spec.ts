@@ -32,9 +32,25 @@ describe('AnalyticsController (track)', () => {
     const res = await controller.track({ url: '/blog/my-post/?utm_source=x' }, req);
     expect(prisma.pageView.create).toHaveBeenCalledWith({
       select: { id: true, url: true },
-      data: { url: '/blog/my-post' },
+      data: {
+        url: '/blog/my-post',
+        ipHash: expect.stringMatching(/^[a-f0-9]{16}$/),
+      },
     });
     expect(res).toEqual({ id: '1', url: '/blog/my-post' });
+  });
+
+  it('ignores known bot and crawler user agents', () => {
+    for (const ua of [
+      'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      'Mozilla/5.0 HeadlessChrome/120.0.0.0 Safari/537.36',
+    ]) {
+      expect(controller.track({ url: '/' }, { headers: { 'user-agent': ua }, ip: '192.0.2.4' } as any)).toEqual({
+        success: true,
+        ignored: true,
+      });
+    }
+    expect(prisma.pageView.create).not.toHaveBeenCalled();
   });
 
   it('silently drops requests after 60/min from the same IP without throwing', async () => {

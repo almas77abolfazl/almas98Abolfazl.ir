@@ -45,3 +45,21 @@ it('lists unlinked views separately, newest first, without query strings', () =>
   expect(r.recent[0].title).toBe('Article');
   expect(r.journeys).toHaveLength(1);
 });
+
+it('flags separate browser IDs sharing the same ipHash in journeyIpMeta', () => {
+  const r = summarize(
+    [
+      { ...row('/', 'a', 1), ipHash: 'abcd1234ef567890' },
+      { ...row('/blog/a', 'b', 2), ipHash: 'abcd1234ef567890' },
+      { ...row('/', 'c', 3), ipHash: '9999000011112222' },
+    ],
+    start,
+    1,
+    content,
+  );
+  expect(r.journeyIpMeta).toEqual([
+    {},
+    { sharedSessions: 2, ipTag: 'abcd' },
+    { sharedSessions: 2, ipTag: 'abcd' },
+  ]);
+});

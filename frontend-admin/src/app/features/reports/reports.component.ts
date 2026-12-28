@@ -29,7 +29,12 @@ interface Report {
   daily: Day[];
   previousDaily: Day[];
   recent?: { time: string; url: string; title?: string; titleFa?: string }[];
-  journeys: { count: number; steps: { time: string; source?: string; url: string }[] }[];
+  journeys: {
+    count: number;
+    sharedSessions?: number;
+    ipTag?: string;
+    steps: { time: string; source?: string; url: string }[];
+  }[];
   topPages: { url: string; title?: string; titleFa?: string; count: number }[];
   articles: {
     topViewed: {

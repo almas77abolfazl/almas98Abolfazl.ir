@@ -214,7 +214,25 @@
           <summary>
             <b>{{ t('بازدیدکننده ', 'Visitor ') + n($index + 1) }}</b>
             <span class="views">{{ n(j.count) }} {{ t('بازدید', j.count === 1 ? 'view' : 'views') }}</span>
+            @if (j.sharedSessions && j.sharedSessions > 1) {
+              <span class="shared-ip">
+                {{ t('IP مشترک', 'Shared IP') }} ({{ n(j.sharedSessions) }})
+                @if (j.ipTag) {
+                  <bdi>#{{ j.ipTag }}</bdi>
+                }
+              </span>
+            }
             @if (j.steps.at(-1); as last) {
+              <bdi class="preview-url">{{ label(last.url) }}</bdi>
+              @if (last.source) {
+                <span class="source">
+                  @if (last.source === 'direct') {
+                    {{ t('مستقیم', 'Direct') }}
+                  } @else {
+                    <bdi>{{ last.source }}</bdi>
+                  }
+                </span>
+              }
               <span class="latest">{{ t('آخرین بازدید', 'Last viewed') }}
                 <time [attr.datetime]="last.time">{{ date(last.time, true) }}</time>
               </span>
